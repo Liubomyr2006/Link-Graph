@@ -1,0 +1,241 @@
+const translations = {
+  uk: {
+    searchPlaceholder: "нік, email або домен", search: "Пошук", hierarchy: "Ієрархія",
+    cluster: "Кластер", circle: "Коло", graphNavigation: "Навігація графа",
+    findNode: "Знайти вузол на графі", allTypes: "Усі типи", usernames: "Ніки",
+    emails: "Email", domains: "Домени", dns: "DNS", profiles: "Профілі",
+    repositories: "Репозиторії", links: "Посилання", images: "Фото", files: "Файли",
+    folders: "Папки", delete: "Видалити", resetFilter: "Скинути пошук і фільтр",
+    node: "Вузол", nodeHint: "Клікни на вузол для перегляду.", project: "Проєкт",
+    save: "Зберегти", load: "Завантажити", newCase: "Новий випадок",
+    zipEvidence: "ZIP доказів", htmlReport: "HTML-звіт", importJson: "Імпорт JSON",
+    caseName: "Назва розслідування", autosave: "Автозбереження через 3 секунди",
+    manualNode: "Ручний вузол", manualPlaceholder: "Назва або значення",
+    general: "Загальний", username: "Нік", domain: "Домен", profile: "Профіль",
+    relationPlaceholder: "Тип зв'язку", addToNode: "Додати до вибраного вузла",
+    note: "Нотатка", notePlaceholder: "Нотатка до вибраного вузла", saveNote: "Зберегти нотатку",
+    tagsStatus: "Теги й статус", tagPlaceholder: "наприклад: перевірено",
+    noStatus: "Без статусу", newStatus: "Новий", verified: "Підтверджено",
+    suspicious: "Сумнівний", resolved: "Завершено", applyToNode: "Застосувати до вузла",
+    metadata: "Посилання", readMeta: "Прочитати title/meta", timeline: "Таймлайн",
+    evidence: "Додати доказ", evidenceLink: "Посилання", evidenceFiles: "Файли",
+    evidenceFolder: "Папка", dark: "Темна тема", light: "Світла тема",
+    cases: "Справи", newCaseWindow: "Нова справа",
+    language: "Мова", theme: "Тема", typeFilter: "Фільтр типу",
+    nodeType: "Тип вузла", relationType: "Тип зв'язку", contextActions: "Дії з вузлом",
+    evidenceLink: "Посилання", evidenceFiles: "Файли",
+    zoomFit: "Fit", searching: "Пошук...", expandUnsupported: "Цей тип вузла не підтримує розширення",
+    expanding: "Розширення вузла...", expanded: "Вузол розширено",
+    openSource: "Відкрити джерело", openEvidence: "Відкрити доказ",
+    selectNodeFirst: "Спочатку клікни на вузол", addEvidenceHint: "Додай посилання, файли або папку",
+    uploadError: "Помилка завантаження", evidenceAdded: "Докази додано",
+    enterManualName: "Введи назву ручного вузла", manualAdded: "Ручний вузол додано",
+    noteSaved: "Нотатку збережено", projectSaveError: "Не вдалося зберегти проєкт",
+    projectSaved: "Проєкт збережено", projectLoaded: "Проєкт завантажено",
+    autosaved: "Автозбереження виконано", autosavePending: "Зміни будуть збережені...",
+    enterCaseName: "Введи назву розслідування", caseSaved: "Новий випадок збережено",
+    deleteConfirm: "Видалити це розслідування?", caseDeleted: "Розслідування видалено",
+    projectImported: "JSON-проєкт імпортовано", nodeAlreadyDeleted: "Вузол уже видалено",
+    nodeDeleted: "Вузол видалено", filterApplied: "Фільтр застосовано",
+    filterReset: "Фільтр скинуто", promptNodeName: "Назва або значення нового вузла:",
+    promptEvidenceLink: "Посилання доказу:", evidenceLinkAdded: "Посилання-доказ додано",
+    nodeAdded: "Вузол додано", expandNode: "Розширити вузол",
+    dragLink: "Створити зв'язок перетягуванням", addGeneral: "Додати загальний вузол",
+    addUsername: "Додати нік", addEmail: "Додати email", addDomain: "Додати домен",
+    addProfile: "Додати профіль", addEvidenceLink: "Додати посилання-доказ",
+    addEvidenceFiles: "Додати файли-докази", addEvidenceFolder: "Додати папку-доказів",
+    editNote: "Редагувати нотатку", copyValue: "Копіювати значення",
+    focusLinks: "Фокусувати зв'язки", fitGraph: "Fit всього графа", exportPng: "Експорт PNG",
+    clusterLayout: "Кластер", hierarchyLayout: "Ієрархія", linkCreated: "Зв'язок створено",
+    sourceFirst: "Спочатку вибери вузол джерела", chooseTarget: "Оберіть вузол призначення",
+    editEdge: "Редагувати підпис зв'язку", deleteEdge: "Видалити зв'язок",
+    edgePrompt: "Підпис зв'язку:", tagApplied: "Тег застосовано:",
+    statusApplied: "Статус застосовано", loading: "Завантаження...",
+    noDescription: "Без опису", selectSource: "Спочатку вибери вузол",
+    noEvents: "Поки немає подій", changeUndone: "Зміна скасована",
+    changeRedone: "Зміна відновлена", relationship: "зв'язок", evidenceRelation: "підтвердження",
+  },
+  en: {
+    cases: "Cases", newCaseWindow: "New case",
+    searchPlaceholder: "nickname, email or domain", search: "Search", hierarchy: "Hierarchy",
+    cluster: "Cluster", circle: "Circle", graphNavigation: "Graph navigation",
+    findNode: "Find node", allTypes: "All types", usernames: "Nicknames",
+    emails: "Email", domains: "Domains", dns: "DNS", profiles: "Profiles",
+    repositories: "Repositories", links: "Links", images: "Images", files: "Files",
+    folders: "Folders", delete: "Delete", resetFilter: "Reset search and filter",
+    node: "Node", nodeHint: "Click a node to view details.", project: "Project",
+    save: "Save", load: "Load", newCase: "New case", zipEvidence: "Evidence ZIP",
+    htmlReport: "HTML report", importJson: "Import JSON", caseName: "Investigation name",
+    autosave: "Autosave after 3 seconds", manualNode: "Manual node",
+    manualPlaceholder: "Name or value", general: "General", username: "Nickname",
+    domain: "Domain", profile: "Profile", relationPlaceholder: "Relationship type",
+    addToNode: "Add to selected node", note: "Note",
+    notePlaceholder: "Note for selected node", saveNote: "Save note",
+    tagsStatus: "Tags and status", tagPlaceholder: "for example: verified",
+    noStatus: "No status", newStatus: "New", verified: "Verified",
+    suspicious: "Suspicious", resolved: "Resolved", applyToNode: "Apply to node",
+    metadata: "Links", readMeta: "Read title/meta", timeline: "Timeline",
+    evidence: "Add evidence", evidenceLink: "Link", evidenceFiles: "Files",
+    evidenceFolder: "Folder", dark: "Dark theme", light: "Light theme",
+    language: "Language", theme: "Theme", typeFilter: "Type filter",
+    nodeType: "Node type", relationType: "Relationship type", contextActions: "Node actions",
+    evidenceLink: "Link", evidenceFiles: "Files",
+    zoomFit: "Fit", searching: "Searching...", expandUnsupported: "This node type cannot be expanded",
+    expanding: "Expanding node...", expanded: "Node expanded",
+    openSource: "Open source", openEvidence: "Open evidence",
+    selectNodeFirst: "Select a node first", addEvidenceHint: "Add a link, files or folder",
+    uploadError: "Upload error", evidenceAdded: "Evidence added",
+    enterManualName: "Enter the manual node name", manualAdded: "Manual node added",
+    noteSaved: "Note saved", projectSaveError: "Could not save project",
+    projectSaved: "Project saved", projectLoaded: "Project loaded",
+    autosaved: "Autosave completed", autosavePending: "Changes will be saved...",
+    enterCaseName: "Enter an investigation name", caseSaved: "New case saved",
+    deleteConfirm: "Delete this investigation?", caseDeleted: "Investigation deleted",
+    projectImported: "JSON project imported", nodeAlreadyDeleted: "Node already deleted",
+    nodeDeleted: "Node deleted", filterApplied: "Filter applied",
+    filterReset: "Filter reset", promptNodeName: "Name or value of the new node:",
+    promptEvidenceLink: "Evidence link:", evidenceLinkAdded: "Evidence link added",
+    nodeAdded: "Node added", expandNode: "Expand node",
+    dragLink: "Create link by selection", addGeneral: "Add general node",
+    addUsername: "Add nickname", addEmail: "Add email", addDomain: "Add domain",
+    addProfile: "Add profile", addEvidenceLink: "Add evidence link",
+    addEvidenceFiles: "Add evidence files", addEvidenceFolder: "Add evidence folder",
+    editNote: "Edit note", copyValue: "Copy value",
+    focusLinks: "Focus connections", fitGraph: "Fit whole graph", exportPng: "Export PNG",
+    clusterLayout: "Cluster", hierarchyLayout: "Hierarchy", linkCreated: "Connection created",
+    sourceFirst: "Select a source node first", chooseTarget: "Choose the target node",
+    editEdge: "Edit relationship label", deleteEdge: "Delete relationship",
+    edgePrompt: "Relationship label:", tagApplied: "Tag applied:",
+    statusApplied: "Status applied", loading: "Loading...",
+    noDescription: "No description", selectSource: "Select a node first",
+    noEvents: "No events yet", changeUndone: "Change undone",
+    changeRedone: "Change restored", relationship: "relationship", evidenceRelation: "evidence",
+  },
+  ru: {
+    searchPlaceholder: "ник, email или домен", search: "Поиск", hierarchy: "Иерархия",
+    cluster: "Кластер", circle: "Круг", graphNavigation: "Навигация графа",
+    findNode: "Найти узел", allTypes: "Все типы", usernames: "Ники",
+    emails: "Email", domains: "Домены", dns: "DNS", profiles: "Профили",
+    repositories: "Репозитории", links: "Ссылки", images: "Фото", files: "Файлы",
+    folders: "Папки", delete: "Удалить", resetFilter: "Сбросить поиск и фильтр",
+    node: "Узел", nodeHint: "Нажмите на узел для просмотра.", project: "Проект",
+    save: "Сохранить", load: "Загрузить", newCase: "Новое дело",
+    zipEvidence: "ZIP доказательств", htmlReport: "HTML-отчёт", importJson: "Импорт JSON",
+    caseName: "Название расследования", autosave: "Автосохранение через 3 секунды",
+    manualNode: "Ручной узел", manualPlaceholder: "Название или значение",
+    general: "Общий", username: "Ник", domain: "Домен", profile: "Профиль",
+    relationPlaceholder: "Тип связи", addToNode: "Добавить к выбранному узлу",
+    note: "Заметка", notePlaceholder: "Заметка к выбранному узлу", saveNote: "Сохранить заметку",
+    tagsStatus: "Теги и статус", tagPlaceholder: "например: проверено",
+    noStatus: "Без статуса", newStatus: "Новый", verified: "Подтверждено",
+    suspicious: "Сомнительный", resolved: "Завершено", applyToNode: "Применить к узлу",
+    metadata: "Ссылки", readMeta: "Прочитать title/meta", timeline: "Таймлайн",
+    evidence: "Добавить доказательство", evidenceLink: "Ссылка", evidenceFiles: "Файлы",
+    evidenceFolder: "Папка", dark: "Тёмная тема", light: "Светлая тема",
+  },
+  de: {
+    searchPlaceholder: "Nickname, E-Mail oder Domain", search: "Suche", hierarchy: "Hierarchie",
+    cluster: "Cluster", circle: "Kreis", graphNavigation: "Graph-Navigation",
+    findNode: "Knoten suchen", allTypes: "Alle Typen", usernames: "Nutzernamen",
+    emails: "E-Mail", domains: "Domains", dns: "DNS", profiles: "Profile",
+    repositories: "Repositories", links: "Links", images: "Bilder", files: "Dateien",
+    folders: "Ordner", delete: "Löschen", resetFilter: "Suche und Filter zurücksetzen",
+    node: "Knoten", nodeHint: "Knoten anklicken.", project: "Projekt",
+    save: "Speichern", load: "Laden", newCase: "Neuer Fall", zipEvidence: "Beweise-ZIP",
+    htmlReport: "HTML-Bericht", importJson: "JSON importieren", caseName: "Name der Untersuchung",
+    autosave: "Autospeicherung nach 3 Sekunden", manualNode: "Manueller Knoten",
+    manualPlaceholder: "Name oder Wert", general: "Allgemein", username: "Nickname",
+    domain: "Domain", profile: "Profil", relationPlaceholder: "Beziehungstyp",
+    addToNode: "Zum ausgewählten Knoten hinzufügen", note: "Notiz",
+    notePlaceholder: "Notiz zum ausgewählten Knoten", saveNote: "Notiz speichern",
+    tagsStatus: "Tags und Status", tagPlaceholder: "zum Beispiel: geprüft",
+    noStatus: "Kein Status", newStatus: "Neu", verified: "Verifiziert",
+    suspicious: "Verdächtig", resolved: "Abgeschlossen", applyToNode: "Auf Knoten anwenden",
+    metadata: "Links", readMeta: "Titel/Meta lesen", timeline: "Zeitlinie",
+    evidence: "Beweis hinzufügen", evidenceLink: "Link", evidenceFiles: "Dateien",
+    evidenceFolder: "Ordner", dark: "Dunkles Thema", light: "Helles Thema",
+  },
+  fr: {
+    searchPlaceholder: "pseudo, e-mail ou domaine", search: "Rechercher", hierarchy: "Hiérarchie",
+    cluster: "Cluster", circle: "Cercle", graphNavigation: "Navigation du graphe",
+    findNode: "Trouver un nœud", allTypes: "Tous les types", usernames: "Pseudos",
+    emails: "E-mail", domains: "Domaines", dns: "DNS", profiles: "Profils",
+    repositories: "Dépôts", links: "Liens", images: "Images", files: "Fichiers",
+    folders: "Dossiers", delete: "Supprimer", resetFilter: "Réinitialiser la recherche",
+    node: "Nœud", nodeHint: "Cliquez sur un nœud.", project: "Projet",
+    save: "Enregistrer", load: "Charger", newCase: "Nouvelle enquête",
+    zipEvidence: "ZIP des preuves", htmlReport: "Rapport HTML", importJson: "Importer JSON",
+    caseName: "Nom de l'enquête", autosave: "Sauvegarde après 3 secondes",
+    manualNode: "Nœud manuel", manualPlaceholder: "Nom ou valeur",
+    general: "Général", username: "Pseudo", domain: "Domaine", profile: "Profil",
+    relationPlaceholder: "Type de liaison", addToNode: "Ajouter au nœud sélectionné",
+    note: "Note", notePlaceholder: "Note du nœud sélectionné", saveNote: "Enregistrer la note",
+    tagsStatus: "Étiquettes et statut", tagPlaceholder: "par exemple : vérifié",
+    noStatus: "Sans statut", newStatus: "Nouveau", verified: "Vérifié",
+    suspicious: "Suspect", resolved: "Résolu", applyToNode: "Appliquer au nœud",
+    metadata: "Liens", readMeta: "Lire titre/meta", timeline: "Chronologie",
+    evidence: "Ajouter une preuve", evidenceLink: "Lien", evidenceFiles: "Fichiers",
+    evidenceFolder: "Dossier", dark: "Thème sombre", light: "Thème clair",
+  },
+  zh: {
+    searchPlaceholder: "用户名、邮箱或域名", search: "搜索", hierarchy: "层级",
+    cluster: "集群", circle: "圆形", graphNavigation: "图导航",
+    findNode: "查找节点", allTypes: "所有类型", usernames: "用户名",
+    emails: "邮箱", domains: "域名", dns: "DNS", profiles: "资料",
+    repositories: "代码库", links: "链接", images: "图片", files: "文件",
+    folders: "文件夹", delete: "删除", resetFilter: "重置搜索和筛选",
+    node: "节点", nodeHint: "点击节点查看详情。", project: "项目",
+    save: "保存", load: "加载", newCase: "新调查", zipEvidence: "证据 ZIP",
+    htmlReport: "HTML 报告", importJson: "导入 JSON", caseName: "调查名称",
+    autosave: "3 秒后自动保存", manualNode: "手动节点",
+    manualPlaceholder: "名称或值", general: "常规", username: "用户名",
+    domain: "域名", profile: "资料", relationPlaceholder: "关系类型",
+    addToNode: "添加到所选节点", note: "备注",
+    notePlaceholder: "所选节点备注", saveNote: "保存备注",
+    tagsStatus: "标签和状态", tagPlaceholder: "例如：已验证",
+    noStatus: "无状态", newStatus: "新建", verified: "已验证",
+    suspicious: "可疑", resolved: "已完成", applyToNode: "应用到节点",
+    metadata: "链接", readMeta: "读取标题/元数据", timeline: "时间线",
+    evidence: "添加证据", evidenceLink: "链接", evidenceFiles: "文件",
+    evidenceFolder: "文件夹", dark: "深色主题", light: "浅色主题",
+  },
+};
+
+function currentLanguage() {
+  return localStorage.getItem("link-graph-language") || "uk";
+}
+
+function t(key) {
+  const lang = currentLanguage();
+  return (translations[lang] && translations[lang][key])
+    || (translations.en && translations.en[key])
+    || translations.uk[key]
+    || key;
+}
+
+function applyLanguage(lang) {
+  if (!translations[lang]) lang = "uk";
+  localStorage.setItem("link-graph-language", lang);
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(element => {
+    element.textContent = t(element.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
+    element.placeholder = t(element.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach(element => {
+    element.setAttribute("aria-label", t(element.dataset.i18nAria));
+  });
+
+  const themeSelect = document.getElementById("theme-select");
+  if (themeSelect) {
+    themeSelect.options[0].textContent = t("dark");
+    themeSelect.options[1].textContent = t("light");
+  }
+
+  const languageSelect = document.getElementById("language-select");
+  if (languageSelect) languageSelect.value = lang;
+}
+
+window.applyLanguage = applyLanguage;
+window.t = t;
