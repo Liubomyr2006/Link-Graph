@@ -53,8 +53,8 @@
 ## Швидкий запуск Windows
 
 ```powershell
-git clone https://github.com/<owner>/<repository>.git
-cd <repository>
+git clone https://github.com/Liubomyr2006/Link-Graph.git
+cd Link-Graph
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -73,8 +73,8 @@ uvicorn app:app --reload
 ## Запуск Linux/macOS
 
 ```bash
-git clone https://github.com/<owner>/<repository>.git
-cd <repository>
+git clone https://github.com/Liubomyr2006/Link-Graph.git
+cd Link-Graph
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt

@@ -28,6 +28,10 @@ Use environment variables for `GITHUB_TOKEN`.
 
 ## Reporting a vulnerability
 
-Do not publish private vulnerability details publicly before maintainers have a chance to respond.
+Report vulnerabilities privately through the repository's GitHub Security Advisory workflow:
 
-Open a private security contact if available, or create a GitHub issue with no secret data and minimal reproducible details.
+1. Open the repository's **Security** tab.
+2. Choose **Advisories**.
+3. Select **Report a vulnerability**.
+
+Do not disclose private vulnerability details in a public issue or pull request. Include only the affected version, a minimal reproduction, expected behavior, and the impact.
