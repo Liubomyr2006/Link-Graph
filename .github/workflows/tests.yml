@@ -9,11 +9,12 @@ permissions:
 
 jobs:
   test:
-    name: test (${{ matrix.python-version }})
-    runs-on: windows-latest
+    name: test (${{ matrix.os }}, ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: ["windows-latest", "ubuntu-latest", "macos-latest"]
         python-version: ["3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
