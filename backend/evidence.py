@@ -93,7 +93,9 @@ def archive(store, cid, rev, fp):
     with store.db() as db, zipfile.ZipFile(fp, "w", zipfile.ZIP_DEFLATED) as z:
         store.row(db, cid, rev)
         view = store.view(db, cid)
-        z.writestr("case.json", json.dumps(view, ensure_ascii=False, indent=2))
+        z.writestr(
+            "case.json", json.dumps(view, ensure_ascii=False, separators=(",", ":"))
+        )
         for f in view["files"]:
             content = db.execute(
                 "SELECT content FROM files WHERE cid=? AND id=?", (cid, f["id"])

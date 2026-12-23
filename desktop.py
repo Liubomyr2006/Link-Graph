@@ -57,6 +57,14 @@ def main():
         (root_path() / "migration.log").write_text(
             "\n".join(map(str, result)), encoding="utf-8"
         )
+    testing = "--window-test" in sys.argv
+
+    @app.post("/api/window", include_in_schema=False)
+    def pending(dirty: bool, message: str):
+        window.confirm_close = dirty and not testing
+        window.localization["global.quitConfirmation"] = message[:240]
+        return {"ok": True}
+
     with local_server(app) as url:
         if "--smoke" in sys.argv:
             client = build_opener(ProxyHandler({}))
@@ -75,34 +83,66 @@ def main():
             background_color="#111420",
         )
 
-        def closing():
-            try:
-                if window.evaluate_js("Boolean(window.pendingChanges)"):
-                    return window.create_confirmation_dialog(
-                        "Link Graph", window.evaluate_js("window.closeMessage")
-                    )
-            except Exception:
-                return False
-            return True
+        checked = threading.Event()
 
-        window.events.closing += closing
+        def verify_window():
+            try:
+                for _ in range(120):
+                    if window.run_js(
+                        "!!document.querySelector('#dashboard [data-action=example]')"
+                    ):
+                        break
+                    time.sleep(0.25)
+                else:
+                    return
+                window.run_js(
+                    "document.querySelector('#dashboard [data-action=example]').click()"
+                )
+                for _ in range(120):
+                    if (
+                        window.run_js(
+                            "document.querySelectorAll('#items .entry').length===7"
+                        )
+                        and app.state.store.listing()[0]["nodes"] == 7
+                    ):
+                        checked.set()
+                        return
+                    time.sleep(0.25)
+            finally:
+                window.destroy()
+
         webview.start(
+            verify_window if testing else None,
             gui="edgechromium" if sys.platform == "win32" else None,
             private_mode=False,
             storage_path=str(root_path() / "webview"),
         )
+        if testing and not checked.is_set():
+            raise RuntimeError("The desktop window did not render the example graph")
 
 
 if __name__ == "__main__":
     try:
-        main()
+        if "--window-test" in sys.argv:
+            import tempfile
+            import os
+
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+                os.environ["LINK_GRAPH_HOME"] = tmp
+                main()
+        else:
+            main()
     except Exception:
         import traceback
 
         root_path().mkdir(parents=True, exist_ok=True)
         log = root_path() / "startup.log"
         log.write_text(traceback.format_exc(), encoding="utf-8")
-        if sys.platform == "win32" and "--smoke" not in sys.argv:
+        if (
+            sys.platform == "win32"
+            and "--smoke" not in sys.argv
+            and "--window-test" not in sys.argv
+        ):
             import ctypes
 
             ctypes.windll.user32.MessageBoxW(

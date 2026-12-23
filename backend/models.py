@@ -23,7 +23,12 @@ Relation = Literal["related", "supports", "contradicts", "possible", "owns"]
 
 
 class Model(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False, extra="forbid", str_max_length=20000)
+    model_config = ConfigDict(
+        allow_inf_nan=False,
+        extra="forbid",
+        str_max_length=20000,
+        str_strip_whitespace=False,
+    )
 
 
 class Point(Model):
@@ -51,7 +56,9 @@ class Details(Model):
 class Node(Model):
     id: Key
     type: Kind
-    label: str = Field(min_length=1, max_length=5000)
+    label: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)
+    ]
     data: Details = Field(default_factory=Details)
     position: Point | None = None
 
@@ -72,6 +79,12 @@ class Graph(Model):
 
     @model_validator(mode="after")
     def consistent(self):
+        for item in self.nodes:
+            if item.type == "link" and not item.label.lower().startswith(
+                ("https://", "http://")
+            ):
+                if not item.data.url.lower().startswith(("https://", "http://")):
+                    raise ValueError("Invalid link")
         ids = {n.id for n in self.nodes}
         if len(ids) != len(self.nodes) or len(ids | {e.id for e in self.edges}) != len(
             ids
@@ -127,3 +140,11 @@ class NewCase(Model):
 
 class Revision(Model):
     rev: int
+
+
+class Settings(Model):
+    language: Literal["uk", "en", "de", "fr", "ru", "zh"] | None = None
+    theme: Literal["light", "dark"] | None = None
+    auto: Literal["on", "off"] | None = None
+    l: str | None = Field(default=None, pattern=r"^[0-9]{2,4}px$")
+    r: str | None = Field(default=None, pattern=r"^[0-9]{2,4}px$")

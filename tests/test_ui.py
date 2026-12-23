@@ -1,0 +1,147 @@
+import os
+import zipfile
+
+import pytest
+
+
+def test_case_workflow(tmp_path, monkeypatch):
+    playwright = pytest.importorskip("playwright.sync_api")
+    monkeypatch.setenv("LINK_GRAPH_HOME", str(tmp_path))
+    from app import create_app
+    from desktop import local_server
+
+    app = create_app(tmp_path)
+    errors = []
+    with local_server(app) as url, playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("BROWSER_BIN"))
+        page = browser.new_page(viewport={"width": 1380, "height": 810})
+        page.set_default_timeout(10000)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on(
+            "console",
+            lambda e: (
+                errors.append(e.text)
+                if e.type == "error" and "favicon" not in e.text
+                else None
+            ),
+        )
+        page.goto(url)
+
+        def click(action):
+            page.locator(f'[data-action="{action}"]:visible').first.click()
+
+        def submit():
+            page.locator("dialog button[type=submit]").click()
+            page.wait_for_selector("dialog", state="hidden")
+
+        def add(text):
+            click("add")
+            page.fill("input[name=label]", text)
+            submit()
+
+        def saved():
+            page.wait_for_selector("#state:not(.unsaved)", state="attached")
+
+        def new(name):
+            click("new")
+            page.fill("input[name=name]", name)
+            submit()
+            page.wait_for_selector("#work:visible")
+
+        new("Alpha")
+        add("Project A")
+        saved()
+        a = app.state.store.listing()[0]["id"]
+        page.reload()
+        page.get_by_text("Project A", exact=True).first.wait_for()
+        click("home")
+        new("Beta")
+        b = app.state.store.listing()[0]["id"]
+        page.uncheck("#auto")
+        add("Project B")
+        click("save")
+        saved()
+        assert len(app.state.store.get(b)["document"]["nodes"]) == 1
+        page.select_option("#switch", a)
+        page.get_by_text("Project A", exact=True).first.wait_for()
+        add("Extra")
+        click("undo")
+        assert page.locator("#items .entry").count() == 1
+        click("redo")
+        assert page.locator("#items .entry").count() == 2
+        page.check("#auto")
+        page.route(
+            "**/api/search",
+            lambda route: route.fulfill(
+                json={
+                    "nodes": [
+                        {"id": "sample", "type": "domain", "label": "sample.example"}
+                    ],
+                    "edges": [],
+                }
+            ),
+        )
+        page.fill("#query", "sample.example")
+        page.press("#query", "Enter")
+        page.get_by_text("sample.example", exact=True).first.wait_for()
+        saved()
+        assert [n["label"] for n in app.state.store.get(a)["document"]["nodes"]] == [
+            "Project A",
+            "Extra",
+            "sample.example",
+        ]
+        page.locator("#items .entry").first.click()
+        click("edit")
+        page.fill("textarea[name=note]", "Нотатка")
+        page.fill("input[name=confidence]", "86")
+        submit()
+        click("pin")
+        click("attach")
+        page.set_input_files(
+            "input[name=files]",
+            {"name": "proof.txt", "mimeType": "text/plain", "buffer": b"Alpha"},
+        )
+        submit()
+        click("files")
+        click("preview")
+        click("verify")
+        page.wait_for_selector("dialog #toast:visible")
+        click("close")
+        click("comments")
+        page.fill("#comment textarea", "example")
+        page.locator("#comment button").click()
+        click("analysis")
+        click("path")
+        assert page.locator("#result").inner_text()
+        click("export")
+        with page.expect_download() as downloaded:
+            page.locator("a[download]", has_text="ZIP").click()
+        with zipfile.ZipFile(downloaded.value.path()) as archive:
+            assert len(archive.namelist()) == 2
+        click("close")
+        page.reload()
+        page.wait_for_selector("#items .entry")
+        doc = app.state.store.get(a)["document"]
+        assert doc["nodes"][0]["data"]["pinned"]
+        assert doc["nodes"][0]["data"]["confidence"] == 86
+        assert doc["comments"][0]["text"] == "example"
+        click("timeline")
+        click("restore")
+        submit()
+        assert app.state.store.get(a)["timeline"][0]["action"] == "restore"
+        click("home")
+        click("example")
+        page.locator("#items .entry").first.wait_for()
+        page.select_option("#lang", "de")
+        page.wait_for_selector("html[lang=de]")
+        page.wait_for_selector("#items .entry")
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.reload()
+        page.wait_for_selector("#controls")
+        for action in ["full", "left", "right"]:
+            pos = page.locator(
+                f'#controls button[data-action="{action}"]'
+            ).bounding_box()
+            assert 0 <= pos["x"] and pos["x"] + pos["width"] <= 390
+        assert not errors, errors
+        browser.close()

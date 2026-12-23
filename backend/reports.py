@@ -35,16 +35,36 @@ def diagram(doc):
     if coords:
         xs, ys = zip(*coords.values())
         scale = min(1180 / max(1, max(xs) - min(xs)), 670 / max(1, max(ys) - min(ys)))
+        cx = (max(xs) + min(xs)) / 2
+        cy = (max(ys) + min(ys)) / 2
         coords = {
             k: (
-                720 + (x - (max(xs) + min(xs)) / 2) * scale,
-                400 + (y - (max(ys) + min(ys)) / 2) * scale,
+                720 + (x - cx) * scale,
+                400 + (y - cy) * scale,
             )
             for k, (x, y) in coords.items()
         }
     for edge in doc["edges"]:
         start, end = coords[edge["source"]], coords[edge["target"]]
-        draw.line([start, end], "#93a5c2", 3)
+        color = {
+            "related": "#8298b8",
+            "owns": "#8a6fc4",
+            "supports": "#1d997c",
+            "contradicts": "#ce4c5d",
+            "possible": "#c88a29",
+        }[edge["relation"]]
+        draw.line([start, end], color, 3)
+        if edge["label"] and len(doc["edges"]) < 35 and math.dist(start, end) > 135:
+            label = edge["label"].splitlines()[0][:16]
+            draw.text(
+                ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2),
+                label,
+                "#374563",
+                font=font,
+                anchor="mm",
+                stroke_width=3,
+                stroke_fill="#f3f6fc",
+            )
         for (x, y), (a, b) in [(end, start), (start, end)][
             : 1 + int(edge["bidirectional"])
         ]:
@@ -54,7 +74,7 @@ def diagram(doc):
                     (x + r * math.cos(theta + t), y + r * math.sin(theta + t))
                     for r, t in ((16, 0), (31, 0.22), (31, -0.22))
                 ],
-                "#6882ac",
+                color,
             )
     for n in doc["nodes"]:
         x, y = coords[n["id"]]

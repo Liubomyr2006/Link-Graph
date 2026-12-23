@@ -44,6 +44,12 @@ def migrate(root, store):
             for n in nodes.values():
                 data = n.setdefault("data", {})
                 data.pop("file_id", None)
+                if (
+                    n.get("type") == "link"
+                    and not n["label"].lower().startswith(("http://", "https://"))
+                    and not data.get("url")
+                ):
+                    n["type"] = "input"
                 original = data.pop("path", "")
                 if not original.startswith("/evidence/"):
                     continue

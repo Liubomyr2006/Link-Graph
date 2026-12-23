@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import evidence, providers, reports
-from backend.models import Change, NewCase, Revision
+from backend.models import Change, NewCase, Revision, Settings
 from database import Store, root_path
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -61,6 +61,21 @@ def create_app(root=None):
     @service.get("/", include_in_schema=False)
     def index():
         return FileResponse(STATIC / "index.html")
+
+    @service.get("/api/settings")
+    def preferences():
+        with store.db() as db:
+            row = db.execute("SELECT value FROM preferences WHERE id=1").fetchone()
+            return json.loads(row[0]) if row else {}
+
+    @service.put("/api/settings")
+    def set_preferences(settings: Settings):
+        with store.db(True) as db:
+            db.execute(
+                "INSERT OR REPLACE INTO preferences(id,value) VALUES(1,?)",
+                (settings.model_dump_json(),),
+            )
+        return settings
 
     @service.get("/api/cases")
     def listing(q: str = ""):

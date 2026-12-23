@@ -35,6 +35,7 @@ class Store:
         self.path = self.root / "linkgraph-v2.sqlite3"
         with self.db() as db:
             db.executescript("""
+            CREATE TABLE IF NOT EXISTS preferences(id INTEGER PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS cases(
                 id TEXT PRIMARY KEY, rev INTEGER NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL,
                 body TEXT NOT NULL, legacy TEXT UNIQUE);

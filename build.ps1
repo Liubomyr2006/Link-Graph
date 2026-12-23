@@ -19,6 +19,13 @@ try {
         Get-Content "$env:LINK_GRAPH_HOME\startup.log" -ErrorAction Continue
         throw 'Packaged application did not start'
     }
+    $window = Start-Process '.\dist\LinkGraph\LinkGraph.exe' -ArgumentList '--window-test' -PassThru
+    if (!$window.WaitForExit(100000)) {
+        Stop-Process -Id $window.Id -ErrorAction Continue
+        throw 'WebView2 launch timed out'
+    }
+    if ($window.ExitCode) { throw 'Packaged window check failed' }
+    Write-Output 'WebView2 rendered the example and saved seven nodes.'
 } finally { $env:LINK_GRAPH_HOME = $old }
 Compress-Archive -Path dist\LinkGraph -DestinationPath dist\LinkGraph-2.0.0-Portable-x64.zip -Force
 $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"

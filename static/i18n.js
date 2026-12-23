@@ -1,8 +1,9 @@
-export const languages={uk:'UA',en:'EN',de:'DE',fr:'FR',ru:'RU',zh:'中文'}
-const lang=Object.hasOwn(languages,localStorage.language)?localStorage.language:'uk'
-document.documentElement.lang=lang
-const col=Object.keys(languages).indexOf(lang)+1
-const labels=new Map(`dashboard|Огляд|Overview|Übersicht|Aperçu|Обзор|概览
+export const languages = { uk: "UA", en: "EN", de: "DE", fr: "FR", ru: "RU", zh: "中文" };
+const lang = Object.hasOwn(languages, localStorage.language) ? localStorage.language : "uk";
+document.documentElement.lang = lang;
+const col = Object.keys(languages).indexOf(lang) + 1;
+const labels = new Map(
+  `dashboard|Огляд|Overview|Übersicht|Aperçu|Обзор|概览
 theme|Змінити тему|Change theme|Design wechseln|Changer le thème|Сменить тему|更改主题
 workspace|Мої розслідування|My investigations|Meine Ermittlungen|Mes enquêtes|Мои расследования|我的调查
 local|Локальна база|Local database|Lokale Datenbank|Base locale|Локальная база|本地数据库
@@ -124,5 +125,11 @@ sizeError|Перевищено розмір файлу|File too large|Datei zu g
 conflict|Є новіша версія. Експортуй зміни перед оновленням.|Newer version exists. Export changes before reloading.|Neuere Version vorhanden. Vor Neuladen exportieren.|Version plus récente. Exportez avant actualisation.|Есть новая версия. Экспортируй изменения до перезагрузки.|有更新版本，请先导出更改。
 limit|Ліміт запитів|Rate limit|Anfragelimit|Limite atteinte|Лимит запросов|请求过多
 missing|Не знайдено|Not found|Nicht gefunden|Introuvable|Не найдено|未找到
-error|Не вдалося виконати дію|Operation failed|Fehler|Échec|Ошибка|操作失败`.split('\n').map(line=>{const parts=line.split('|');return [parts[0],parts[col]]}))
-export const t=k=>labels.get(k)??({dns:'DNS',email:'Email'}[k]||k||'')
+error|Не вдалося виконати дію|Operation failed|Fehler|Échec|Ошибка|操作失败`
+    .split("\n")
+    .map((line) => {
+      const parts = line.split("|");
+      return [parts[0], parts[col]];
+    }),
+);
+export const t = (k) => labels.get(k) ?? (k === "dns" ? "DNS" : k === "email" ? "Email" : k || "");

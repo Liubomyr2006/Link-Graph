@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.0
+
+- Added a Windows x64 desktop launcher, portable package and per-user installer.
+- Moved graphs, comments, file contents and history to case-scoped SQLite transactions.
+- Added revision checks, restore, automatic backups and an importer for 1.0 workspaces.
+- Preserved node positions and existing graphs when adding search results.
+- Added a dashboard, case tabs, a minimap, resizable panels, grouping and graph analysis.
+- Added evidence checksums, previews, multi-node attachments and case ZIP import.
+- Added DOCX, CSV and GraphML exports and updated PDF, HTML and PNG generation.
+- Replaced global project routes with the case API documented in docs/API.md.
+
 ## 1.0.0
 
 - Initial release of Link Graph.

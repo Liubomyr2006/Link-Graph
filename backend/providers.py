@@ -107,7 +107,7 @@ async def github_user(username: str) -> list[tuple[str, str, str]]:
 
     if response.status_code == 404:
         raise HTTPException(status_code=404, detail="GitHub-користувача не знайдено")
-    if response.status_code == 403:
+    if response.status_code in (403, 429):
         raise HTTPException(status_code=429, detail="Перевищено ліміт GitHub API")
     response.raise_for_status()
     user = response.json()
@@ -137,7 +137,7 @@ async def github_repositories(username: str) -> list[tuple[str, str, str]]:
             params={"per_page": 15, "sort": "updated"},
             headers=github_headers(),
         )
-    if response.status_code == 403:
+    if response.status_code in (403, 429):
         raise HTTPException(status_code=429, detail="Перевищено ліміт GitHub API")
     response.raise_for_status()
     repos = response.json()
@@ -185,7 +185,7 @@ async def search(request: SearchRequest) -> Graph:
                 params={"q": f"{query} in:email"},
                 headers=github_headers(),
             )
-        if response.status_code == 403:
+        if response.status_code in (403, 429):
             raise HTTPException(status_code=429, detail="Перевищено ліміт GitHub API")
         response.raise_for_status()
         values = [

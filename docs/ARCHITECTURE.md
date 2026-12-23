@@ -1,111 +1,23 @@
 # Architecture
 
-## Overview
+The desktop launch path uses PyWebView with WebView2 on Windows. The desktop process binds an ephemeral loopback socket before starting Uvicorn. The same FastAPI application serves the web UI and JSON API. Closing the window requests graceful shutdown.
 
-Link Graph is a local-first single-process web application:
+## State
 
-```text
-Browser/Cytoscape.js
-        |
-        | HTTP / multipart
-        v
-FastAPI application
-        |
-        +--> GitHub public API
-        +--> DNS resolver
-        +--> SQLite database
-        +--> Local JSON files
-        +--> Evidence file storage
-```
+`database.Store` opens a connection per transaction and enables foreign keys. A case has a UUID, revision, timestamps and one JSON document. Every write takes a SQLite write lock, verifies the expected revision, validates the graph and its file references, and records the new snapshot in the same transaction. Restoring a previous document creates a new revision. History is retained until case deletion.
 
-## Backend
+Binary files are immutable rows keyed by case ID and file ID. Two uploads with the same name can coexist. Only files referenced by the active document are previewed and exported. Removing a node leaves historical file content available to earlier revisions. A full backup contains these historical files. Case ZIP files include the current document, the timeline and references to current files. Import starts a fresh history.
 
-`app.py` owns route handling, Pydantic models and public OSINT integrations.
+`backend.legacy` reads the old case JSON files, the standalone project and corresponding SQLite comments. Only files explicitly linked to a node under the original evidence directory are copied. The old shared evidence index is never merged into a new workspace.
 
-`database.py` initializes and opens `link_graph.db`.
+## UI
 
-SQLite stores:
+`static/app.js` coordinates the current document, snapshots, delayed saves and navigation. Undo and redo retain up to 50 local changes. The controller waits for pending saves before opening another case and rejects stale lookup results. Programmatic graph redraws do not save. Positions are copied back on drag and layout changes.
 
-- case metadata,
-- graph JSON,
-- notes JSON,
-- comments.
+`static/modules/graph.js` adapts the document to Cytoscape and draws the minimap. `analysis.js` builds undirected adjacency sets, runs breadth-first search, groups connected components and compares normalized labels and types. `views.js` and `ui.js` render controls with localized labels from `static/i18n.js`.
 
-JSON files remain a human-readable backup/export mechanism:
+`backend.reports` reads one case snapshot for each export. `backend.evidence` verifies checksums on ZIP import and export. `backend.providers` contains the external lookup functions. The static client has no third-party network dependencies.
 
-- `project.json`,
-- `cases/*.json`,
-- `evidence/index.json`.
+## Limits
 
-## Frontend
-
-The frontend is framework-free vanilla JavaScript:
-
-- `static/app.js` owns Cytoscape graph state and UI actions.
-- `static/i18n.js` owns translations.
-- `static/styles.css` owns dark/light themes and layout.
-- `static/cytoscape.min.js` is served locally.
-
-No frontend package build step is required.
-
-## Graph model
-
-A graph consists of nodes and directed edges.
-
-Node types include:
-
-- `input`
-- `username`
-- `email`
-- `domain`
-- `dns`
-- `profile`
-- `repository`
-- `link`
-- `file`
-- `folder`
-- `image`
-
-Edge types include:
-
-- `related`
-- `supports`
-- `contradicts`
-- `possible`
-- `owns`
-
-Edges may be bidirectional and carry a custom label.
-
-## Evidence storage
-
-Uploaded files are sanitized and stored below `evidence/`. Browser-facing paths are generated from the local static evidence mount.
-
-Evidence ZIPs include the evidence index and files. Case ZIPs include `case.json` and evidence data.
-
-## Persistence flow
-
-For an active case:
-
-1. Frontend graph changes are collected as JSON.
-2. The frontend sends `PUT /api/cases/{case_id}` after autosave debounce.
-3. FastAPI updates the case JSON file.
-4. FastAPI synchronizes the SQLite record.
-5. Comments are written directly to SQLite.
-
-For an active case, do not treat `project.json` as the source of truth.
-
-## Search
-
-GitHub and DNS search use public unauthenticated endpoints unless `GITHUB_TOKEN` is present.
-
-GitHub API failures are surfaced to the browser as HTTP 429 or 404 responses.
-
-DNS lookups are bounded to A, AAAA, CNAME, MX, NS and TXT records.
-
-## Security boundaries
-
-- File names are sanitized.
-- Links are restricted to HTTP(S).
-- Upload size is capped at 25 MB per file.
-- No remote secrets or credentials are written to the repository.
-- SQLite and case storage stay on the local machine.
+Documents are limited to 10,000 nodes, 30,000 edges and 25 MiB of serialized JSON. Individual attachments are limited to 25 MiB. ZIP import is limited to 256 MiB uncompressed including its manifest. Large graphs may require smaller subsets for readable report diagrams. Revision snapshots and backups consume disk space. This application does not provide multi-user access control or an immutable audit log.

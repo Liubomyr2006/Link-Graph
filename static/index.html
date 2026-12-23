@@ -1,36 +1,39 @@
 <!doctype html>
 <html lang="uk">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Link Graph 2.0</title>
-  <link rel="stylesheet" href="/static/styles.css">
-  <link rel="icon" href="/static/mark.svg">
-</head>
-<body>
-  <header>
-    <button id="home"><img src="/static/mark.svg" alt="">Link Graph <small>2.0</small></button>
-    <nav id="nav"></nav>
-    <div class="grow"></div>
-    <div id="state" role="status"></div>
-    <div id="tools"></div>
-  </header>
-  <main id="dashboard"></main>
-  <main id="work" hidden>
-    <aside id="left"></aside><div class="grip" id="lg"></div>
-    <section id="canvas">
-      <div id="cy"></div>
-      <div id="controls"></div>
-      <div id="empty"></div>
-      <canvas id="map" width="320" height="192"></canvas>
-      <div id="zoom"></div>
-    </section>
-    <div class="grip" id="rg"></div><aside id="right"></aside>
-  </main>
-  <dialog id="dialog"></dialog>
-  <div id="popup" hidden></div>
-  <div id="toast" role="alert" hidden></div>
-  <script src="/static/cytoscape.min.js"></script>
-  <script type="module" src="/static/app.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Link Graph 2.0</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="icon" href="/static/mark.svg" />
+  </head>
+  <body>
+    <header>
+      <button id="home"><img src="/static/mark.svg" alt="" />Link Graph <small>2.0</small></button>
+      <nav id="nav"></nav>
+      <div class="grow"></div>
+      <div id="state" role="status"></div>
+      <div id="tools"></div>
+    </header>
+    <div id="strip" hidden></div>
+    <main id="dashboard"></main>
+    <main id="work" hidden>
+      <aside id="left"></aside>
+      <div class="grip" id="lg"></div>
+      <section id="canvas">
+        <div id="cy"></div>
+        <div id="controls"></div>
+        <div id="empty"></div>
+        <canvas id="map" width="320" height="192"></canvas>
+        <div id="zoom"></div>
+      </section>
+      <div class="grip" id="rg"></div>
+      <aside id="right"></aside>
+    </main>
+    <dialog id="dialog"></dialog>
+    <div id="popup" hidden></div>
+    <div id="toast" role="alert" hidden></div>
+    <script src="/static/cytoscape.min.js"></script>
+    <script type="module" src="/static/app.js"></script>
+  </body>
 </html>
