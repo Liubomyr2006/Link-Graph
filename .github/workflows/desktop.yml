@@ -20,6 +20,18 @@ jobs:
           if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
             choco install innosetup -y --no-progress
           }
+      - name: Check WebView2 runtime
+        run: |
+          $runtime = [System.Environment]::ExpandEnvironmentVariables('%ProgramFiles(x86)%\Microsoft\EdgeWebView\Application')
+          if (!(Test-Path "$runtime\*\msedgewebview2.exe")) {
+            $setup = Join-Path $env:RUNNER_TEMP WebView2Setup.exe
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
+            $sig = Get-AuthenticodeSignature $setup
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft Corporation') { throw 'Invalid WebView2 signature' }
+            $install = Start-Process $setup -ArgumentList '/silent','/install' -Wait -PassThru
+            Write-Output "WebView2 setup exit code: $($install.ExitCode)"
+          }
+          Get-ChildItem "$runtime\*\msedgewebview2.exe" | Select-Object FullName
       - name: Test, build and launch
         run: .\build.ps1
       - uses: actions/upload-artifact@v4

@@ -20,7 +20,10 @@ try {
         throw 'Packaged application did not start'
     }
     $window = Start-Process '.\dist\LinkGraph\LinkGraph.exe' -ArgumentList '--window-test' -PassThru
-    if (!$window.WaitForExit(100000)) {
+    $done = $window.WaitForExit(70000)
+    Get-Content "$env:LINK_GRAPH_HOME\window-test.log" -ErrorAction Continue
+    if (!$done) {
+        Get-Process -Id $window.Id | Select-Object Id,MainWindowTitle,Responding | Format-List
         Stop-Process -Id $window.Id -ErrorAction Continue
         throw 'WebView2 launch timed out'
     }

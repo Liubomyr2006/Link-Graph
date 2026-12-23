@@ -1,5 +1,6 @@
 import hashlib
 import json
+import mimetypes
 from pathlib import Path
 from tempfile import SpooledTemporaryFile
 from urllib.parse import quote
@@ -19,6 +20,8 @@ STATIC = Path(__file__).resolve().parent / "static"
 
 
 def create_app(root=None):
+    mimetypes.add_type("application/javascript", ".js")
+    mimetypes.add_type("text/css", ".css")
     service = FastAPI(title="Link Graph Desktop", version="2.0.0")
     service.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
