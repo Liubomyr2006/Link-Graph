@@ -9,3 +9,12 @@ project.json
 cases/
 link_graph.db
 .env
+
+.link-graph/
+build/
+dist/
+*.spec
+*.sqlite*
+*.db-*
+node_modules/
+.buildenv/

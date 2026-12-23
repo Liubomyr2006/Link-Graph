@@ -1,192 +1,36 @@
 <!doctype html>
 <html lang="uk">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Link Graph</title>
-    <link rel="stylesheet" href="/static/styles.css" />
-  </head>
-  <body>
-    <div class="top-toolbar">
-      <button id="inspector-toggle" type="button" title="Inspector">☰</button>
-      <button id="toolbar-link" type="button">↗ З'єднати</button>
-      <button id="toolbar-fit" type="button">Fit</button>
-      <span id="active-case-title" class="active-case-title">Справу не вибрано</span>
-    </div>
-    <aside>
-      <h1>Link Graph</h1>
-      <section class="case-tabs-panel">
-        <h2 data-i18n="cases">Справи</h2>
-        <div id="case-tabs" class="case-tabs"></div>
-        <button id="new-case-window" type="button" data-i18n="newCase">Нова справа</button>
-      </section>
-      <select id="language-select" aria-label="Мова" data-i18n-aria="language">
-        <option value="uk">Українська</option>
-        <option value="en">English</option>
-        <option value="ru">Русский</option>
-        <option value="de">Deutsch</option>
-        <option value="fr">Français</option>
-        <option value="zh">中文</option>
-      </select>
-      <select id="theme-select" aria-label="Тема" data-i18n-aria="theme">
-        <option value="dark" data-i18n="dark">Темна тема</option>
-        <option value="light" data-i18n="light">Світла тема</option>
-      </select>
-      <form id="search-form">
-        <input id="query" placeholder="нік, email або домен" autocomplete="off" required data-i18n-placeholder="searchPlaceholder" />
-        <button type="submit" data-i18n="search">Пошук</button>
-      </form>
-      <div class="actions">
-        <button data-layout="breadthfirst" data-i18n="hierarchy">Ієрархія</button>
-        <button data-layout="cose" data-i18n="cluster">Кластер</button>
-        <button data-layout="circle" data-i18n="circle">Коло</button>
-      </div>
-      <section class="tools-panel">
-        <h2 data-i18n="graphNavigation">Навігація графа</h2>
-        <input id="node-filter" placeholder="Знайти вузол на графі" data-i18n-placeholder="findNode" />
-        <select id="type-filter" aria-label="Фільтр типу" data-i18n-aria="typeFilter">
-          <option value="" data-i18n="allTypes">Усі типи</option>
-          <option value="username" data-i18n="usernames">Ніки</option>
-          <option value="email" data-i18n="emails">Email</option>
-          <option value="domain" data-i18n="domains">Домени</option>
-          <option value="dns" data-i18n="dns">DNS</option>
-          <option value="profile" data-i18n="profiles">Профілі</option>
-          <option value="repository" data-i18n="repositories">Репозиторії</option>
-          <option value="link" data-i18n="links">Посилання</option>
-          <option value="image" data-i18n="images">Фото</option>
-          <option value="file" data-i18n="files">Файли</option>
-          <option value="folder" data-i18n="folders">Папки</option>
-        </select>
-        <div class="viewport-actions">
-          <button id="zoom-in" type="button">+</button>
-          <button id="zoom-out" type="button">−</button>
-          <button id="zoom-fit" type="button">Fit</button>
-          <button id="delete-selected" type="button" data-i18n="delete">Видалити</button>
-        </div>
-        <button id="link-mode" type="button" data-i18n="dragLink">З'єднати вузли</button>
-        <button id="clear-filter" type="button" data-i18n="resetFilter">Скинути пошук і фільтр</button>
-      </section>
-      <section id="details">
-        <h2 data-i18n="node">Вузол</h2>
-        <p data-i18n="nodeHint">Клікни на вузол для перегляду.</p>
-      </section>
-      <section class="tools-panel">
-        <h2 data-i18n="project">Проєкт</h2>
-        <input id="case-name" placeholder="Назва розслідування" data-i18n-placeholder="caseName" />
-        <input id="case-search" placeholder="Пошук по справах" />
-        <div id="case-search-results" class="cases-list"></div>
-        <div class="tool-row">
-          <button id="save-project" type="button" data-i18n="save">Зберегти</button>
-          <button id="load-project" type="button" data-i18n="load">Завантажити</button>
-          <button id="save-case" type="button" data-i18n="newCase">Новий випадок</button>
-          <button id="export-png" type="button">PNG</button>
-          <button id="export-json" type="button">JSON</button>
-          <a id="export-evidence" href="/api/evidence/export" data-i18n="zipEvidence">ZIP доказів</a>
-          <a id="export-report" href="/api/report" target="_blank" data-i18n="htmlReport">HTML-звіт</a>
-          <a id="export-pdf" href="/api/report/pdf" target="_blank">PDF-звіт</a>
-          <button id="export-case" type="button">Експорт справи</button>
-        </div>
-        <label class="import-label">
-          <span data-i18n="importJson">Імпорт JSON</span>
-          <input id="import-project" type="file" accept=".json,application/json" />
-        </label>
-        <div id="cases-list" class="cases-list"></div>
-        <label class="autosave-row">
-          <input id="autosave" type="checkbox" checked />
-          <span data-i18n="autosave">Автозбереження через 3 секунди</span>
-        </label>
-      </section>
-      <section class="tools-panel">
-        <h2 data-i18n="manualNode">Ручний вузол</h2>
-        <input id="manual-label" placeholder="Назва або значення" data-i18n-placeholder="manualPlaceholder" />
-        <select id="manual-type" aria-label="Тип вузла">
-          <option value="input" data-i18n="general">Загальний</option>
-          <option value="username" data-i18n="username">Нік</option>
-          <option value="email" data-i18n="emails">Email</option>
-          <option value="domain" data-i18n="domain">Домен</option>
-          <option value="profile" data-i18n="profile">Профіль</option>
-          <option value="link" data-i18n="links">Посилання</option>
-        </select>
-        <input id="manual-relation" value="зв'язок" aria-label="Тип зв'язку" />
-        <button id="add-manual" type="button" data-i18n="addToNode">Додати до вибраного вузла</button>
-      </section>
-      <section class="tools-panel">
-        <h2 data-i18n="note">Нотатка</h2>
-        <textarea id="node-note" rows="4" placeholder="Нотатка до вибраного вузла" data-i18n-placeholder="notePlaceholder"></textarea>
-        <button id="save-note" type="button" data-i18n="saveNote">Зберегти нотатку</button>
-      </section>
-      <section class="tools-panel">
-        <h2>Коментарі графа</h2>
-        <textarea id="graph-comment" rows="3" placeholder="Коментар до справи або вузла"></textarea>
-        <button id="add-comment" type="button">Додати коментар</button>
-        <div id="comments-list" class="timeline-list"></div>
-      </section>
-      <section class="tools-panel">
-        <h2 data-i18n="tagsStatus">Теги й статус</h2>
-        <input id="node-tag" placeholder="наприклад: перевірено" data-i18n-placeholder="tagPlaceholder" />
-        <select id="node-status" aria-label="Статус вузла">
-          <option value="" data-i18n="noStatus">Без статусу</option>
-          <option value="new" data-i18n="newStatus">Новий</option>
-          <option value="verified" data-i18n="verified">Підтверджено</option>
-          <option value="suspicious" data-i18n="suspicious">Сумнівний</option>
-          <option value="resolved" data-i18n="resolved">Завершено</option>
-        </select>
-        <button id="save-node-tag" type="button" data-i18n="applyToNode">Застосувати до вузла</button>
-      </section>
-      <section class="tools-panel">
-        <h2 data-i18n="metadata">Посилання</h2>
-        <input id="link-meta-url" placeholder="https://..." />
-        <button id="load-link-meta" type="button" data-i18n="readMeta">Прочитати title/meta</button>
-        <div id="link-meta-result"></div>
-      </section>
-      <section class="tools-panel">
-        <h2 data-i18n="timeline">Таймлайн</h2>
-        <div id="timeline-list" class="timeline-list"></div>
-      </section>
-      <section class="evidence-panel">
-        <h2 data-i18n="evidence">Додати доказ</h2>
-        <label>
-          <span data-i18n="evidenceLink">Посилання</span>
-          <input id="evidence-link" type="url" placeholder="https://..." />
-        </label>
-        <label>
-          <span data-i18n="evidenceFiles">Файли</span>
-          <input id="evidence-files" type="file" multiple />
-        </label>
-        <label>
-          <span data-i18n="evidenceFolder">Папка</span>
-          <input id="evidence-folder" type="file" webkitdirectory directory multiple />
-        </label>
-        <input id="evidence-relation" value="підтвердження" aria-label="Тип зв'язку" />
-        <button id="add-evidence" type="button" data-i18n="addToNode">Додати до вибраного вузла</button>
-      </section>
-    </aside>
-    <main id="cy" aria-label="Граф зв'язків"></main>
-    <aside id="inspector" class="inspector open">
-      <div class="inspector-header">
-        <h2 id="inspector-title">Деталі</h2>
-        <button id="inspector-close" type="button" aria-label="Закрити">×</button>
-      </div>
-      <div id="inspector-content">
-        <p class="muted">Оберіть вузол або стрілку.</p>
-      </div>
-      <section class="inspector-section">
-        <h3>Нова стрілка</h3>
-        <select id="edge-type">
-          <option value="related">Пов'язано</option>
-          <option value="supports">Підтверджує</option>
-          <option value="contradicts">Заперечує</option>
-          <option value="possible">Можливо</option>
-          <option value="owns">Належить / має</option>
-        </select>
-        <input id="edge-label" placeholder="Підпис зв'язку" value="" />
-        <label class="inspector-check"><input id="edge-bidirectional" type="checkbox" /> Двонапрямлена</label>
-      </section>
-    </aside>
-    <div id="context-menu" role="menu" aria-label="Дії з вузлом"></div>
-    <div id="status"></div>
-    <script src="/static/i18n.js"></script>
-    <script src="/static/cytoscape.min.js"></script>
-    <script src="/static/app.js"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Link Graph 2.0</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon" href="/static/mark.svg">
+</head>
+<body>
+  <header>
+    <button id="home"><img src="/static/mark.svg" alt="">Link Graph <small>2.0</small></button>
+    <nav id="nav"></nav>
+    <div class="grow"></div>
+    <div id="state" role="status"></div>
+    <div id="tools"></div>
+  </header>
+  <main id="dashboard"></main>
+  <main id="work" hidden>
+    <aside id="left"></aside><div class="grip" id="lg"></div>
+    <section id="canvas">
+      <div id="cy"></div>
+      <div id="controls"></div>
+      <div id="empty"></div>
+      <canvas id="map" width="320" height="192"></canvas>
+      <div id="zoom"></div>
+    </section>
+    <div class="grip" id="rg"></div><aside id="right"></aside>
+  </main>
+  <dialog id="dialog"></dialog>
+  <div id="popup" hidden></div>
+  <div id="toast" role="alert" hidden></div>
+  <script src="/static/cytoscape.min.js"></script>
+  <script type="module" src="/static/app.js"></script>
+</body>
 </html>
