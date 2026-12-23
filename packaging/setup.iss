@@ -2,6 +2,13 @@
 AppId=LinkGraph.Desktop
 AppName=Link Graph
 AppVersion=2.0.0
+VersionInfoVersion=2.0.0.0
+VersionInfoProductName=Link Graph
+VersionInfoProductVersion=2.0.0.0
+VersionInfoProductTextVersion=2.0.0.0
+VersionInfoDescription=Link Graph Setup
+AppPublisher=Link Graph
+AppPublisherURL=https://github.com/Liubomyr2006/Link-Graph
 DefaultDirName={localappdata}\Programs\LinkGraph
 DefaultGroupName=Link Graph
 PrivilegesRequired=lowest

@@ -4,8 +4,8 @@ Link Graph допомагає досліджувати зв’язки між п
 
 ## Windows 10 і 11, x64
 
-1. Відкрийте [Windows Desktop](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/desktop.yml), виберіть успішну збірку потрібної гілки та завантажте **LinkGraph-Windows-x64** у розділі Artifacts. Для завантаження потрібен вхід у GitHub.
-2. Розпакуйте архів. Для встановлення запустіть `LinkGraph-2.0.0-Setup-x64.exe`. Або розпакуйте `LinkGraph-2.0.0-Portable-x64.zip` цілком і запустіть `LinkGraph\LinkGraph.exe`. Залиште папку `_internal` поряд із програмою.
+1. Завантажте інсталятор або Portable зі [сторінки релізу v2.0.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v2.0.0).
+2. Запустіть `LinkGraph-2.0.0-Setup-x64.exe` або повністю розпакуйте `LinkGraph-2.0.0-Portable-x64.zip` і відкрийте `LinkGraph\LinkGraph.exe`. Залиште папку `_internal` поряд із програмою.
 3. Якщо вікно не відкривається, перевірте наявність [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) та журнал `%LOCALAPPDATA%\LinkGraph\startup.log`.
 
 Збірка містить Python і залежності. Інсталятор не має цифрового підпису. Контрольні суми обох файлів є у `SHA256SUMS.txt`. Portable та встановлена програма за замовчуванням відкривають одну базу поточного користувача.
@@ -89,3 +89,11 @@ python -m pytest -q tests/test_ui.py
 Для локальної збірки Windows потрібні Python 3.12 x64, WebView2 та Inno Setup 6. Команда `.\build.ps1` готує файли у `dist`. Збірка перевіряє API та запускає вікно програми в тимчасовому профілі.
 
 [API](docs/API.md) · [Архітектура](docs/ARCHITECTURE.md) · [Зміни](CHANGELOG.md) · [MIT](LICENSE)
+
+## Code signing policy
+
+**The v2.0.0 Windows installer and portable package are unsigned.** The project is seeking approval from SignPath Foundation. For future releases signed under this program the attribution will be “Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).”
+
+[Liubomyr2006](https://github.com/Liubomyr2006) is the author, reviewer of external changes and signing approver. Signing requires MFA for repository and SignPath access, review of external contributions and a separate manual approval of each signing request. The workflow submits only the Link Graph installer from a GitHub-hosted build. It checks the returned publisher, timestamp, product name and version before producing a signed download. No upstream binaries are submitted separately.
+
+[Windows release](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v2.0.0) · [Privacy policy](PRIVACY.md) · [Signing process](docs/SIGNING.md)
