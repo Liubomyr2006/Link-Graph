@@ -114,7 +114,7 @@ jobs:
 
   release-v2:
     needs: package
-    if: github.event_name == 'push' && github.repository == 'Liubomyr2006/Link-Graph' && github.ref == 'refs/heads/desktop-v2' && github.event.before == '13d2c250c970b37bcc2a0c1ec04d7bdca68c45a8' && github.event.head_commit.message == 'Prepare SignPath integration and release Link Graph 2.0.0'
+    if: github.event_name == 'push' && github.repository == 'Liubomyr2006/Link-Graph' && github.ref == 'refs/heads/desktop-v2' && github.event.before == 'a606572040634e68d648f3b37a6b74ce182cbd46' && github.event.head_commit.message == 'Handle padded Inno Setup product names in the Windows build'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
