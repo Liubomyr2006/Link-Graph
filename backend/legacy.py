@@ -1,5 +1,3 @@
-"""Read the old workspace in place. Never infer ownership from a shared index."""
-
 import json
 import sqlite3
 from contextlib import closing
@@ -50,6 +48,7 @@ def migrate(root, store):
                     and not data.get("url")
                 ):
                     n["type"] = "input"
+                # In 1.0, all cases shared the evidence index. Only the node path identifies the file.
                 original = data.pop("path", "")
                 if not original.startswith("/evidence/"):
                     continue

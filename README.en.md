@@ -1,148 +1,117 @@
-<h1 align="center">
-  <img src="static/mark.svg" width="36" height="36" alt=""> Link Graph 2.0 Desktop
-</h1>
+# <img src="static/mark.svg" width="32" height="32" alt=""> Link Graph 2.0 Desktop
 
-<p align="center">
-  A local graph editor for open-source intelligence and source analysis
-</p>
+[Українська](README.md) · [Release v2.0.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v2.0.0) · [Run from source](#run-from-source)
 
-<p align="center">
-  <a href="https://github.com/Liubomyr2006/Link-Graph/actions/workflows/tests.yml"><img src="https://github.com/Liubomyr2006/Link-Graph/actions/workflows/tests.yml/badge.svg?branch=desktop-v2" alt="Tests"></a>
-  <a href="https://github.com/Liubomyr2006/Link-Graph/actions/workflows/desktop.yml"><img src="https://github.com/Liubomyr2006/Link-Graph/actions/workflows/desktop.yml/badge.svg?branch=desktop-v2" alt="Windows build"></a>
-</p>
+Link Graph lets you map an investigation as you work. Connect a profile to a repository or attach a document to a domain it mentions. If you’re still checking a lead, mark the connection as *Possible*. It appears as a dashed line on the graph.
 
-<p align="center">
-  <strong><a href="https://github.com/Liubomyr2006/Link-Graph/releases/tag/v2.0.0">Download for Windows</a></strong> ·
-  <a href="#run-from-source">Run from source</a> ·
-  <a href="docs/API.md">API</a> ·
-  <a href="README.md">Українська</a>
-</p>
+Each case has its own graph, files and revision history. Everything stays in a local SQLite database. You can work offline without an account.
 
-**Link Graph** helps you trace connections between profiles, domains and documents. Map them in a case, attach the original sources and mark relationships that still need verification. Cases, attachments and revision history stay on your computer. You can work with your own material offline without an account.
+![The Aurora case in Link Graph with the analysis panel on the right](docs/images/aurora-en.png)
 
-![The Aurora demo case with seven nodes, nine connections and the graph analysis panel open](docs/images/aurora-en.png)
+## Windows 10 and 11 (x64)
 
-## Install on Windows
+The [installer](https://github.com/Liubomyr2006/Link-Graph/releases/download/v2.0.0/LinkGraph-2.0.0-Setup-x64.exe) adds Link Graph to your Start menu. To use the [portable build](https://github.com/Liubomyr2006/Link-Graph/releases/download/v2.0.0/LinkGraph-2.0.0-Portable-x64.zip), extract the whole archive and run `LinkGraph\LinkGraph.exe`. Keep the `_internal` folder next to the executable.
 
-Both builds include Python and require **Windows 10 or 11 x64** with the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+Both builds include Python. If the window won’t open, check that [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) is installed and look for `%LOCALAPPDATA%\LinkGraph\startup.log`.
 
-| Version 2.0.0 | How to start |
-| --- | --- |
-| [Installer (.exe)](https://github.com/Liubomyr2006/Link-Graph/releases/download/v2.0.0/LinkGraph-2.0.0-Setup-x64.exe) | Run the installer and follow the prompts. Open Link Graph from the current user’s Start menu. |
-| [Portable (.zip)](https://github.com/Liubomyr2006/Link-Graph/releases/download/v2.0.0/LinkGraph-2.0.0-Portable-x64.zip) | Extract the entire archive and open `LinkGraph\LinkGraph.exe`. Keep the `_internal` folder next to the executable. |
-
-> [!IMPORTANT]
-> Both v2.0.0 downloads are **unsigned**. Compare the SHA-256 digest with [SHA256SUMS.txt](https://github.com/Liubomyr2006/Link-Graph/releases/download/v2.0.0/SHA256SUMS.txt) before running the file. A checksum verifies that the file matches the published build. It cannot establish the publisher’s identity.
-
-<details>
-<summary>Verify a download or troubleshoot a startup problem</summary>
-
-Open PowerShell in your downloads folder and run the command for your file.
+Both v2.0.0 downloads are **unsigned**. Open PowerShell in your downloads folder and compare the hash of your file with its entry in [SHA256SUMS.txt](https://github.com/Liubomyr2006/Link-Graph/releases/download/v2.0.0/SHA256SUMS.txt).
 
 ```powershell
-Get-FileHash .\LinkGraph-2.0.0-Setup-x64.exe -Algorithm SHA256
-Get-FileHash .\LinkGraph-2.0.0-Portable-x64.zip -Algorithm SHA256
+Get-FileHash .\LinkGraph-2.0.0-* -Algorithm SHA256
 ```
 
-Compare the `Hash` value with the entry for that filename. If they differ, do not run the file. Download a fresh copy from the [release page](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v2.0.0).
+If the hashes differ, don’t run the file. A matching hash checks file integrity but can’t identify the publisher.
 
-If the window does not open, check that WebView2 is installed and look for `%LOCALAPPDATA%\LinkGraph\startup.log`.
+## Open the case in the screenshot
 
-</details>
+The app starts in Ukrainian. Choose **EN** at the top right, then click **Open example** on the dashboard. This creates a separate case called `Aurora / 01` with fictional data.
 
-## Try the Aurora case
+There’s no line between `Mira` and `aurora.example`. Pick those two nodes in **Graph analysis** and click **Common neighbors**. Both the project `Aurora` and the repository `Index` light up.
 
-The interface opens in Ukrainian by default. Choose **EN** in the top-right language menu to switch to English. German, French, Russian and Chinese are also available.
+Now pick `Notes` and `Index` and click **Shortest path**. The result is `Notes → Studio → Mira → Index`. The search follows connections in either direction, even when the arrow points the other way.
 
-Select **Open example** on the dashboard to create a separate case called `Aurora / 01` with fictional data. Open **Graph analysis** in the right panel and try these two queries.
+## Start a case
 
-| Select these nodes | Choose | Expected result |
-| --- | --- | --- |
-| `Notes` and `Index` | **Shortest path** | Notes → Studio → Mira → Index |
-| `Mira` and `aurora.example` | **Common neighbors** | Aurora and Index |
+Click **New case**. Add nodes by hand or enter a GitHub username, email address or domain in the search box on the left. Click **Connect** and pick two nodes to draw a line. Each node has space for a source, notes and your own confidence estimate.
 
-Analysis ignores arrow direction. A path shows how to get from one node to another. Select a line to inspect what that relationship means.
+If a document mentions several people, hold `Shift` to select their nodes and click **Add evidence**. You only need to upload the file once. You can check its SHA-256 hash later and preview PNG, JPEG, GIF and PDF files in the app.
 
-## Build a case
-
-- **Map relationships.** Choose **New case**, add nodes and click **Connect**. Pick two nodes and describe the relationship with a label such as *Supports*, *Contradicts* or *Possible*.
-- **Look up records.** Enter a GitHub username, public email address or domain in the left panel. Results are added to the current graph. Check matches against the original sources.
-- **Document sources.** Record a source URL, note, tag, status and your own confidence estimate on a node. Hold `Shift` to select several nodes, then click **Add evidence** to link one file to all of them.
-- **Check the evidence.** Verify attachment hashes with SHA-256 and preview PNG, JPEG, GIF and PDF files. The analysis panel finds duplicates and groups connected nodes. **Compare cases** matches nodes by type and normalized label.
-- **Write up findings.** Select the pencil beside the case name to add conclusions, then choose **Export**. Use **Revision history** to review previous saves.
+**Compare cases** matches nodes by type and label. For example, `Mira` and `mira` match when both are profiles. A username and a profile with the same spelling count as separate records.
 
 <details>
-<summary>Keyboard shortcuts and autosave</summary>
+<summary>Keyboard shortcuts, autosave and revision history</summary>
 
 | Keys | Action |
 | --- | --- |
-| `Ctrl+S` | Save the case |
-| `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
-| `F` / `+` / `-` | Fit graph / zoom in / zoom out |
-| `Delete` or `Backspace` | Remove selected items |
-| `Esc` | Exit connection mode and clear highlights and selections |
+| `Ctrl+S` | Save |
+| `Ctrl+Z`, `Ctrl+Y` | Undo or redo |
+| `F` | Fit the graph to the window |
+| `+`, `-` | Zoom in or out |
+| `Delete`, `Backspace` | Remove the selection |
+| `Esc` | Leave connection mode and clear the selection |
 
-Autosave runs 1.25 seconds after your last change. Switching cases, exporting or attaching a file saves pending edits even with autosave turned off. If a revision conflict occurs, download the recovery JSON with your local edits before reloading the window.
+Autosave runs 1.25 seconds after your last edit. Even with autosave off, Link Graph saves before you export, attach a file or switch cases.
+
+If two edits conflict, download the recovery JSON before reloading. To go back to an earlier save, open **Revision history** and click **Restore**. This adds a new revision and keeps the previous ones.
 
 </details>
 
-## Export and backup
+## Moving to another computer
 
-| Goal | Format |
-| --- | --- |
-| Hand off a case with its files | **ZIP** includes the current graph, comments, timeline, active attachments and checksums. |
-| Move a graph without file contents | **JSON** preserves positions, connections, notes, comments and conclusions. |
-| Share a report | **PDF**, **DOCX** and **HTML** include the diagram and tables. Report headings are in English. |
-| Use the results in another tool | Choose **CSV** for tables, **GraphML** for graph editors or **PNG** for the diagram. |
-| Preserve all cases and full revision history | Choose **Back up database** on the dashboard. |
+The installed and portable builds share a database. Copying the Portable folder alone leaves your cases on the old machine.
 
-Importing JSON or a v2 ZIP creates a **new case** with its own revision history. The size limit is 25 MiB per attachment or JSON document and 256 MiB per uncompressed ZIP. A case can contain up to 10,000 nodes and 30,000 connections.
+For a single case, choose **Export → ZIP**. The archive includes the current graph, comments, timeline, active attachments and checksums. Choose **JSON** if you don’t need the file contents. Importing either format starts a new case with its own history.
+
+For every case and its full history, click **Back up database** on the dashboard. Link Graph will show you where it saved the copy.
 
 <details>
-<summary>Locate the database and restore data</summary>
+<summary>Database location and restore instructions</summary>
 
-The installed and portable editions share a database by default. Copying just the Portable folder to another computer leaves your cases behind.
+The default path is `%LOCALAPPDATA%\LinkGraph\linkgraph-v2.sqlite3` on Windows and `~/.local/share/LinkGraph/linkgraph-v2.sqlite3` on Linux and macOS. Set `LINK_GRAPH_HOME` to use a different directory.
 
-| Platform | Database file |
-| --- | --- |
-| Windows | `%LOCALAPPDATA%\LinkGraph\linkgraph-v2.sqlite3` |
-| Linux and macOS | `~/.local/share/LinkGraph/linkgraph-v2.sqlite3` |
+On the first launch each day, Link Graph saves a copy in `backups` if there are any cases. It keeps seven daily copies and all manual backups. Deleting a case leaves earlier backups intact.
 
-Set `LINK_GRAPH_HOME` to use another data directory. On the first launch of the day with a nonempty database, the app creates a copy in the `backups` subdirectory. It keeps seven daily copies and all manual backups. Deleting a case leaves earlier backups intact.
-
-- **One case.** Open **Revision history** and choose **Restore** beside the desired entry. This creates a new revision and keeps earlier versions.
-- **Entire database.** Close all Link Graph instances. Move the current database to a safe location and copy the backup into the data directory as `linkgraph-v2.sqlite3`.
+To restore a backup, close Link Graph and move the current database somewhere safe. Copy the backup into the data directory as `linkgraph-v2.sqlite3`.
 
 </details>
+
+## Reports and limits
+
+Click the pencil beside the case name to add a description and conclusions. PDF, DOCX and HTML reports use English headings. Export a CSV for a spreadsheet, a PNG for an image or GraphML to open the graph in another editor.
+
+A case can have up to 10,000 nodes and 30,000 connections. Each attachment or JSON document can be up to 25 MiB. ZIP imports are limited to 256 MiB after extraction.
 
 ## Migrate from 1.0
 
-Close the old application and make a copy of the entire workspace, including `cases`, `evidence`, `project.json` and `link_graph.db`. Open PowerShell in the folder containing the new `LinkGraph.exe` and supply the path to your copy.
+Close the old app and copy the entire workspace, including `cases`, `evidence`, `project.json` and `link_graph.db`. Open PowerShell beside the new `LinkGraph.exe` and point it to your copy.
 
 ```powershell
 .\LinkGraph.exe --migrate "C:\Projects\Link-Graph-v1"
 ```
 
-The importer transfers cases, comments and files referenced by nodes. It imports `project.json` as a separate case and skips previously imported paths on repeat runs. Check `%LOCALAPPDATA%\LinkGraph\migration.log` and review attachments. Version 1.0 could mix up or overwrite files across cases.
+The importer brings over comments and files referenced by nodes. It imports `project.json` as a separate case. Running the command again with the same path skips cases it already imported.
 
-## Data and network access
+Version 1.0 could overwrite files that shared a name across cases. Check the attachments and read `%LOCALAPPDATA%\LinkGraph\migration.log` after the import.
 
-Link Graph stores graphs and attachments in SQLite. The database and backups have no built-in encryption. Review files and comments before sharing an archive.
+## Network access
 
-Username and email searches send the query to GitHub. Domain lookups use DNS. Requesting page metadata contacts the website you specify. The `GITHUB_TOKEN` environment variable is optional. See the [privacy policy](PRIVACY.md) for details.
+Username and email searches go to GitHub. You can set `GITHUB_TOKEN` if needed. Domain lookups use DNS. When you request page metadata, Link Graph contacts the site you specify.
+
+The app doesn’t encrypt the database or backups. Review attachments and comments before sharing a case. [Privacy policy](PRIVACY.md)
 
 ## Run from source
 
-Cytoscape.js renders the graph. FastAPI serves the local API and interface. The Windows application opens that interface with pywebview and WebView2. Browser mode is tested with Python 3.12, 3.13 and 3.14.
+[![Tests](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/tests.yml/badge.svg?branch=desktop-v2)](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/tests.yml)
+[![Windows Desktop](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/desktop.yml/badge.svg?branch=desktop-v2)](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/desktop.yml)
 
 ```bash
 git clone https://github.com/Liubomyr2006/Link-Graph.git
 cd Link-Graph
 ```
 
-**Windows.** With Python 3.12 x64 installed, run `Start.cmd` for the desktop window or `.\start.ps1 -Browser` for browser mode. The script creates a virtual environment and installs the dependencies.
+On Windows with Python 3.12 x64, run `Start.cmd` for the desktop app or `.\start.ps1 -Browser` for browser mode. The script installs the dependencies.
 
-**Linux and macOS.** Run these commands from the repository root.
+On Linux and macOS, use Python 3.12, 3.13 or 3.14 to run the browser version.
 
 ```bash
 python3 -m venv .venv
@@ -151,34 +120,14 @@ python -m pip install -r requirements.txt
 python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-In browser mode, open [127.0.0.1:8000](http://127.0.0.1:8000). The server is designed for one user and has no authentication. Keep the port local.
+Open [127.0.0.1:8000](http://127.0.0.1:8000) in your browser. The server has no authentication. Keep it on the loopback interface.
 
-<details>
-<summary>Tests, migration from source and Windows builds</summary>
-
-Run these commands in the activated virtual environment with the project dependencies installed. The graph analysis tests require Node.js.
-
-```bash
-python -m pip install playwright
-python -m playwright install chromium
-python -m pytest -q
-node --test tests/analysis.test.mjs
-```
-
-To import an old workspace, use `python -m backend.legacy /path/to/old/workspace` or `.\start.ps1 -Migrate "C:\Projects\Link-Graph-v1"` on Windows.
-
-Building for Windows requires Python 3.12 x64, WebView2 and Inno Setup 6. The `.\build.ps1` script runs the tests, opens the demo in the packaged app and writes the installer, Portable ZIP and SHA-256 checksums to `dist`.
-
-</details>
+[Tests and builds](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [MIT](LICENSE)
 
 ## Code signing policy
 
-**The Windows installer and portable package for v2.0.0 are unsigned.** Link Graph has applied to the SignPath Foundation program. If approved, signed releases will carry the following credit.
+Link Graph’s author, [Liubomyr2006](https://github.com/Liubomyr2006), reviews external contributions and manually approves each signing request. The project requires MFA on both GitHub and SignPath. The [signing workflow](docs/SIGNING.md) covers only the Windows installer built on GitHub Actions.
+
+Link Graph has applied to SignPath Foundation. Version 2.0.0 is unsigned. If approved, signed releases will include this credit.
 
 > Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-[Liubomyr2006](https://github.com/Liubomyr2006) is the author, reviewer of external changes and signing approver. Signing requires MFA on GitHub and SignPath, review of external contributions and manual approval of each signing request. The [signing workflow](docs/SIGNING.md) submits only the Windows installer built on GitHub Actions. It verifies the returned publisher, timestamp, product name and version.
-
----
-
-[Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
