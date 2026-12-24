@@ -1,18 +1,14 @@
 ---
 name: Feature request
-about: Suggest an improvement
+about: Suggest a change to Link Graph
 title: "[Feature] "
 labels: enhancement
 ---
 
-## Problem
+## What are you trying to do?
 
-What is missing or difficult?
+Which part of your current workflow gets in the way?
 
-## Proposed solution
+## What would you change?
 
-How should it work?
-
-## Alternatives
-
-Have you considered another implementation?
+A small example with fictional data is enough. If you have a workaround, describe it here.

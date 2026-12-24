@@ -1,18 +1,9 @@
-## Summary
+## What changed and why?
 
-Describe the change.
+Link the issue if there is one. For a UI change, include a screenshot using the Aurora example or other fictional data.
 
-## Screenshots
+## How did you test it?
 
-Add screenshots for UI changes.
+List the checks you ran and what happened. See [Contributing](https://github.com/Liubomyr2006/Link-Graph/blob/desktop-v2/CONTRIBUTING.md) for test commands.
 
-## Testing
-
-- [ ] `python -m pytest -q`
-- [ ] JavaScript syntax checks
-- [ ] Manual browser test
-
-## Security
-
-- [ ] No secrets or personal evidence included
-- [ ] Runtime data remains ignored
+- [ ] The diff contains no credentials, private case data or local database files.

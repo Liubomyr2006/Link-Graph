@@ -1,0 +1,144 @@
+name: Windows Desktop
+on:
+  push:
+    branches: [desktop-v2, main]
+  workflow_dispatch:
+    inputs:
+      sign_installer:
+        description: Request a SignPath Foundation signature for the x64 installer
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  package:
+    outputs:
+      setup_id: ${{ steps.setup.outputs.artifact-id }}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Find Inno Setup
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+      - name: Check WebView2 runtime
+        run: |
+          $runtime = [System.Environment]::ExpandEnvironmentVariables('%ProgramFiles(x86)%\Microsoft\EdgeWebView\Application')
+          if (!(Test-Path "$runtime\*\msedgewebview2.exe")) {
+            $setup = Join-Path $env:RUNNER_TEMP WebView2Setup.exe
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
+            $sig = Get-AuthenticodeSignature $setup
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft Corporation') { throw 'Invalid WebView2 signature' }
+            $install = Start-Process $setup -ArgumentList '/silent','/install' -Wait -PassThru
+            Write-Output "WebView2 setup exit code: $($install.ExitCode)"
+          }
+          Get-ChildItem "$runtime\*\msedgewebview2.exe" | Select-Object FullName
+      - name: Test, build and launch
+        run: .\build.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LinkGraph-Windows-x64
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Store installer for origin verification
+        if: github.event_name == 'workflow_dispatch' && inputs.sign_installer
+        id: setup
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LinkGraph-unsigned-setup
+          path: dist/LinkGraph-2.0.0-Setup-x64.exe
+          if-no-files-found: error
+
+  sign:
+    needs: package
+    if: github.event_name == 'workflow_dispatch' && inputs.sign_installer && github.repository == 'Liubomyr2006/Link-Graph' && github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
+    permissions:
+      actions: read
+      contents: read
+    environment: signpath
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: packaging
+      - name: Check SignPath settings
+        env:
+          TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          ORGANIZATION: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          PROJECT: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          POLICY: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          CONFIG: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+        run: |
+          if (!$env:TOKEN -or !$env:ORGANIZATION -or !$env:PROJECT -or !$env:POLICY -or !$env:CONFIG) {
+            throw 'Complete SignPath onboarding first. See docs/SIGNING.md.'
+          }
+      - name: Request installer signature and wait for manual approval
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ needs.package.outputs.setup_id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+      - name: Verify publisher, timestamp and product metadata
+        run: |
+          $path = 'signed/LinkGraph-2.0.0-Setup-x64.exe'
+          & ./packaging/check-installer.ps1 -Path $path -RequireSignature
+          $digest = Get-FileHash -LiteralPath $path -Algorithm SHA256
+          "$($digest.Hash)  $(Split-Path $path -Leaf)" | Set-Content -Encoding ascii signed/SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LinkGraph-Setup-x64-signed
+          path: |
+            signed/LinkGraph-2.0.0-Setup-x64.exe
+            signed/SHA256SUMS.txt
+          if-no-files-found: error
+
+  release-v2:
+    needs: package
+    if: github.event_name == 'push' && github.repository == 'Liubomyr2006/Link-Graph' && github.ref == 'refs/heads/desktop-v2' && github.event.before == 'a606572040634e68d648f3b37a6b74ce182cbd46' && github.event.head_commit.message == 'Handle padded Inno Setup product names in the Windows build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Publish the tested unsigned Windows build once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for i in {1..50}; do
+            status=$(gh api "repos/$GH_REPO/actions/workflows/tests.yml/runs?head_sha=$GITHUB_SHA&event=push" --jq '.workflow_runs[0].conclusion // "pending"')
+            if [[ "$status" == success ]]; then break; fi
+            if [[ "$status" != pending ]]; then exit 1; fi
+            sleep 10
+          done
+          test "$status" = success
+          gh run download "$GITHUB_RUN_ID" --name LinkGraph-Windows-x64 --dir release
+          gh api "repos/$GH_REPO/contents/docs/RELEASE-2.0.0.md?ref=$GITHUB_SHA" --jq '.content' | base64 -d > notes.md
+          test -s notes.md
+          cd release
+          test -s LinkGraph-2.0.0-Setup-x64.exe
+          test -s LinkGraph-2.0.0-Portable-x64.zip
+          sha256sum --check SHA256SUMS.txt
+          gh release create v2.0.0 --target "$GITHUB_SHA" --title "Link Graph 2.0 Desktop" --notes-file ../notes.md LinkGraph-2.0.0-Setup-x64.exe LinkGraph-2.0.0-Portable-x64.zip SHA256SUMS.txt
