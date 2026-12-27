@@ -58,7 +58,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: LinkGraph-unsigned-setup
-          path: dist/LinkGraph-2.0.0-Setup-x64.exe
+          path: dist/LinkGraph-2.4.0-Setup-x64.exe
           if-no-files-found: error
 
   sign:
@@ -100,7 +100,7 @@ jobs:
           output-artifact-directory: signed
       - name: Verify publisher, timestamp and product metadata
         run: |
-          $path = 'signed/LinkGraph-2.0.0-Setup-x64.exe'
+          $path = 'signed/LinkGraph-2.4.0-Setup-x64.exe'
           & ./packaging/check-installer.ps1 -Path $path -RequireSignature
           $digest = Get-FileHash -LiteralPath $path -Algorithm SHA256
           "$($digest.Hash)  $(Split-Path $path -Leaf)" | Set-Content -Encoding ascii signed/SHA256SUMS.txt
@@ -108,37 +108,6 @@ jobs:
         with:
           name: LinkGraph-Setup-x64-signed
           path: |
-            signed/LinkGraph-2.0.0-Setup-x64.exe
+            signed/LinkGraph-2.4.0-Setup-x64.exe
             signed/SHA256SUMS.txt
           if-no-files-found: error
-
-  release-v2:
-    needs: package
-    if: github.event_name == 'push' && github.repository == 'Liubomyr2006/Link-Graph' && github.ref == 'refs/heads/desktop-v2' && github.event.before == 'a606572040634e68d648f3b37a6b74ce182cbd46' && github.event.head_commit.message == 'Handle padded Inno Setup product names in the Windows build'
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    permissions:
-      actions: read
-      contents: write
-    steps:
-      - name: Publish the tested unsigned Windows build once
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          for i in {1..50}; do
-            status=$(gh api "repos/$GH_REPO/actions/workflows/tests.yml/runs?head_sha=$GITHUB_SHA&event=push" --jq '.workflow_runs[0].conclusion // "pending"')
-            if [[ "$status" == success ]]; then break; fi
-            if [[ "$status" != pending ]]; then exit 1; fi
-            sleep 10
-          done
-          test "$status" = success
-          gh run download "$GITHUB_RUN_ID" --name LinkGraph-Windows-x64 --dir release
-          gh api "repos/$GH_REPO/contents/docs/RELEASE-2.0.0.md?ref=$GITHUB_SHA" --jq '.content' | base64 -d > notes.md
-          test -s notes.md
-          cd release
-          test -s LinkGraph-2.0.0-Setup-x64.exe
-          test -s LinkGraph-2.0.0-Portable-x64.zip
-          sha256sum --check SHA256SUMS.txt
-          gh release create v2.0.0 --target "$GITHUB_SHA" --title "Link Graph 2.0 Desktop" --notes-file ../notes.md LinkGraph-2.0.0-Setup-x64.exe LinkGraph-2.0.0-Portable-x64.zip SHA256SUMS.txt

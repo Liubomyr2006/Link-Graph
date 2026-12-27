@@ -3,7 +3,53 @@ const lang = Object.hasOwn(languages, localStorage.language) ? localStorage.lang
 document.documentElement.lang = lang;
 const col = Object.keys(languages).indexOf(lang) + 1;
 const labels = new Map(
-  `dashboard|Огляд|Overview|Übersicht|Aperçu|Обзор|概览
+  `graphView|Граф|Graph|Graph|Graphe|Граф|关系图
+chronology|Хронологія|Timeline|Zeitachse|Chronologie|Хронология|时间线
+geoView|Карта|Map|Karte|Carte|Карта|地图
+events|Події|Events|Ereignisse|Événements|События|事件
+eventAdd|Нова подія|New event|Neues Ereignis|Nouvel événement|Новое событие|新建事件
+eventEdit|Редагувати подію|Edit event|Ereignis bearbeiten|Modifier l’événement|Изменить событие|编辑事件
+eventName|Назва події|Event title|Titel|Titre|Название события|事件名称
+at|Дата й час (UTC)|Date and time (UTC)|Datum und Uhrzeit (UTC)|Date et heure (UTC)|Дата и время (UTC)|日期和时间 (UTC)
+place|Місце або місто|Place or city|Ort oder Stadt|Lieu ou ville|Место или город|地点或城市
+lat|Широта|Latitude|Breitengrad|Latitude|Широта|纬度
+lon|Довгота|Longitude|Längengrad|Longitude|Долгота|经度
+noChange|Без змін|No change|Unverändert|Sans modification|Без изменений|不变
+starts|З’явився|Started|Beginn|Début|Появилась|开始
+ends|Завершився|Ended|Ende|Fin|Завершилась|结束
+eventHint|Зв’язки без подій видно весь час.|Connections without events are always visible.|Verbindungen ohne Ereignisse bleiben sichtbar.|Les liens sans événement restent visibles.|Связи без событий видны всегда.|未关联事件的连线始终可见。
+removeEvent|Видалити цю подію? Граф залишиться.|Delete this event? The graph will remain.|Ereignis löschen? Der Graph bleibt.|Supprimer cet événement et conserver le graphe ?|Удалить событие? Граф останется.|删除事件并保留关系图？
+play|Відтворити|Play|Abspielen|Lecture|Воспроизвести|播放
+pause|Пауза|Pause|Pause|Pause|Пауза|暂停
+prevStep|Назад|Previous|Zurück|Précédent|Назад|上一步
+nextStep|Далі|Next|Weiter|Suivant|Далее|下一步
+initial|До першої події|Before first event|Vor dem ersten Ereignis|Avant le premier événement|До первого события|首个事件之前
+emptyEvents|Додай подію та вкажи, які зв’язки змінилися.|Add an event and select the connections that changed.|Ereignis und geänderte Verbindungen hinzufügen.|Ajoutez un événement et les liens modifiés.|Добавь событие и укажи изменения связей.|添加事件并选择变化的连接。
+mapHint|Натисни на карту, щоб додати подію.|Click the map to add an event.|Für ein Ereignis auf die Karte klicken.|Cliquez pour ajouter un événement.|Нажми на карту, чтобы добавить событие.|点击地图添加事件。
+route|Маршрут|Route|Route|Trajet|Маршрут|路线
+straight|По прямій|Straight line|Luftlinie|À vol d’oiseau|По прямой|直线
+noCoords|Без координат|No coordinates|Keine Koordinaten|Sans coordonnées|Без координат|无坐标
+km|км|km|km|km|км|公里
+entityTypes|Власні типи|Custom types|Eigene Typen|Types personnalisés|Свои типы|自定义类型
+typeNew|Створити тип|New type|Neuer Typ|Nouveau type|Создать тип|新建类型
+typeName|Назва типу|Type name|Typname|Nom du type|Название типа|类型名称
+nodeKind|Вузол|Node|Knoten|Nœud|Узел|节点
+edgeKind|Зв’язок|Connection|Verbindung|Lien|Связь|连接
+symbol|Іконка|Icon|Symbol|Icône|Значок|图标
+attrs|Властивості, кожна з нового рядка|Properties, one per line|Eigenschaften, eine pro Zeile|Propriétés, une par ligne|Свойства, по одному в строке|属性，每行一个
+usedType|Тип використовується. Спочатку зміни пов’язані записи.|Type in use. Reassign items before deleting a type or field.|Typ wird verwendet. Einträge zuerst ändern.|Type utilisé. Modifiez les éléments liés.|Тип используется. Измени связанные записи.|请先更改相关条目。
+typesHint|Створи тип для цієї справи, наприклад «Організація» з полем «Адреса».|Create a type for this case, e.g. Company with an Address field.|Typ für diesen Fall anlegen, z. B. Firma mit Adresse.|Créez un type, par exemple Société avec une adresse.|Добавь тип для дела, например «Компания» с адресом.|为此案件创建类型，例如带地址的公司。
+protect|Зашифрувати справу|Encrypt case|Fall verschlüsseln|Chiffrer le dossier|Зашифровать дело|加密案件
+lock|Заблокувати|Lock|Sperren|Verrouiller|Заблокировать|锁定
+unlock|Розблокувати|Unlock|Entsperren|Déverrouiller|Разблокировать|解锁
+protectedCase|Захищена справа|Locked case|Gesperrter Fall|Dossier verrouillé|Закрытое дело|已锁定案件
+password|Пароль|Password|Passwort|Mot de passe|Пароль|密码
+confirmPassword|Повтори пароль|Confirm password|Passwort bestätigen|Confirmer le mot de passe|Повтори пароль|确认密码
+wrongPassword|Неправильний пароль|Incorrect password|Falsches Passwort|Mot de passe incorrect|Неверный пароль|密码错误
+passwordMismatch|Паролі не збігаються|Passwords do not match|Passwörter stimmen nicht überein|Mots de passe différents|Пароли не совпадают|密码不一致
+passwordHelp|Від 10 символів. Відновити пароль неможливо. Старі копії та експорт залишаться без шифрування.|At least 10 characters. No password recovery. Earlier backups and exports stay unencrypted.|Mindestens 10 Zeichen. Keine Wiederherstellung. Alte Kopien und Exporte bleiben unverschlüsselt.|10 caractères minimum. Aucune récupération. Les anciennes copies et les exports restent en clair.|От 10 символов. Восстановление невозможно. Старые копии и экспорт останутся без шифрования.|至少10个字符。密码无法找回。旧备份和导出文件不会被加密。
+clearExport|Цей файл буде без пароля. Збережи його в безпечному місці.|This file will be unencrypted. Store it somewhere safe.|Diese Datei ist unverschlüsselt. Sicher aufbewahren.|Ce fichier sera en clair. Conservez-le en lieu sûr.|Этот файл будет без пароля. Храни его в безопасном месте.|此文件未加密，请妥善保管。
+dashboard|Огляд|Overview|Übersicht|Aperçu|Обзор|概览
 theme|Змінити тему|Change theme|Design wechseln|Changer le thème|Сменить тему|更改主题
 workspace|Мої розслідування|My investigations|Meine Ermittlungen|Mes enquêtes|Мои расследования|我的调查
 local|Локальна база|Local database|Lokale Datenbank|Base locale|Локальная база|本地数据库

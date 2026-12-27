@@ -112,14 +112,36 @@ def main():
     with local_server(app) as url:
         if "--smoke" in sys.argv:
             client = build_opener(ProxyHandler({}))
-            for path in ("/", "/static/app.js", "/api/cases"):
+            import secrets
+            import tempfile
+
+            from database import Store
+
+            with tempfile.TemporaryDirectory() as folder:
+                store = Store(folder)
+                password = secrets.token_urlsafe(24)
+                sample = store.create(
+                    {"name": "Smoke", "nodes": [], "edges": []}, password=password
+                )
+                store.vault.forget(sample["id"])
+                reopened = store.unlock(sample["id"], password)
+                if reopened["document"]["name"] != "Smoke":
+                    raise RuntimeError("Encrypted case failed to reopen")
+                store.vault.forget(sample["id"])
+            for path in (
+                "/",
+                "/static/app.js",
+                "/static/atlas/countries.json",
+                "/static/atlas/cities.json",
+                "/api/cases",
+            ):
                 with client.open(url + path, timeout=10) as response:
                     if response.status != 200:
                         raise RuntimeError(path)
             return
         webview.settings["ALLOW_DOWNLOADS"] = True
         window = webview.create_window(
-            "Link Graph 2.0",
+            "Link Graph 2.4",
             url + "/window-check" if testing else url,
             width=1440,
             height=900,

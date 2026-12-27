@@ -1,3 +1,4 @@
+import { definition, kindName, properties, typeOptions } from "./entities.js";
 import { t, languages } from "../i18n.js";
 import { icon, btn, esc, options, date } from "./ui.js";
 import { types } from "./graph.js";
@@ -41,7 +42,7 @@ export function cards(items) {
     items
       .map(
         (c) =>
-          `<article><button class="open" data-action="open" data-value="${c.id}"><span class="folder">${icon("folder")}</span><span class="title">${esc(c.name)}</span><span class="summary">${esc(c.description) || date(c.updated)}</span><span class="numbers">${icon("circle-dot")} ${c.nodes} ${icon("git-fork")} ${c.edges} ${icon("paperclip")} ${c.files}</span><small>${date(c.updated)} ${icon("arrow-up-right")}</small></button>${btn("deleteCase", "trash", "", "quiet", c.id)}</article>`,
+          `<article><button class="open" data-action="open" data-value="${c.id}"><span class="folder">${icon(c.protected ? "lock-keyhole" : "folder")}</span><span class="title">${esc(c.protected ? t("protectedCase") + " · " + c.id.slice(0, 8) : c.name)}</span><span class="summary">${esc(c.description) || date(c.updated)}</span><span class="numbers">${icon("circle-dot")} ${c.nodes} ${icon("git-fork")} ${c.edges} ${icon("paperclip")} ${c.files}</span><small>${date(c.updated)} ${icon("arrow-up-right")}</small></button>${c.protected ? "" : btn("deleteCase", "trash", "", "quiet", c.id)}</article>`,
       )
       .join("") || `<div class="blank">${icon("folder-open")} ${t("empty")}</div>`
   );
@@ -54,7 +55,7 @@ export function left(view) {
  <div class="row">${btn("add", "plus", "add", "primary")}${btn("link", "link", "link")}</div>
  <div class="row check"><input id="auto" type="checkbox" ${localStorage.auto !== "off" ? "checked" : ""}><label for="auto">${t("auto")}</label></div>
  <div class="tabs">${btn("list", "layers", "nodes", "quiet")}${btn("files", "paperclip", "files", "quiet")}</div>
- <input id="filter" placeholder="${t("filter")}"><select id="type">${options([["", t("all")], ...Object.keys(types).map((k) => [k, t(k === "link" ? "url" : k)])])}</select></div>
+ <input id="filter" placeholder="${t("filter")}"><select id="type">${options([["", t("all")]]) + typeOptions(doc, types, "node")}</select></div>
  <div id="items"></div><div class="pad">${btn("attach", "upload", "attach")}</div>`;
 }
 export function bar() {
@@ -121,7 +122,7 @@ export function panel(doc, tab, selection, view) {
   if (e)
     return (
       tabs +
-      `<h2>${esc(e.label || t(e.relation))}</h2><p>${[e.source, e.target].map((id) => esc(doc.nodes.find((n) => n.id === id).label)).join(e.bidirectional ? " ↔ " : " → ")}</p>${btn("edit", "pencil", "edit")}${btn("remove", "trash", "remove", "danger")}`
+      `<h2>${esc(e.label || kindName(doc, e.relation))}</h2>${definition(doc, e.relation) ? `<span style="color:${definition(doc, e.relation).color}">${icon(definition(doc, e.relation).icon)} ${esc(kindName(doc, e.relation))}</span>` : ""}${properties(doc, e, e.relation)}<p>${[e.source, e.target].map((id) => esc(doc.nodes.find((n) => n.id === id).label)).join(e.bidirectional ? " ↔ " : " → ")}</p>${btn("edit", "pencil", "edit")}${btn("remove", "trash", "remove", "danger")}`
     );
   if (!n)
     return (
@@ -131,10 +132,10 @@ export function panel(doc, tab, selection, view) {
   const d = n.data;
   return (
     tabs +
-    `<span class="nodeIcon" style="background:${d.color}">${icon(types[n.type], "white")}</span><h2>${esc(n.label)}</h2>
- <small>${t(n.type === "link" ? "url" : n.type)} · ${esc(t(d.status) || "")} ${d.confidence != null ? d.confidence + "%" : ""}</small>
+    `<span class="nodeIcon" style="background:${d.color}">${icon(definition(doc, n.type)?.icon || types[n.type], "white")}</span><h2>${esc(n.label)}</h2>
+ <small>${esc(kindName(doc, n.type))} · ${esc(t(d.status) || "")} ${d.confidence != null ? d.confidence + "%" : ""}</small>
  <div class="row">${btn("edit", "pencil", "edit")}${btn("pin", d.pinned ? "pin-off" : "pin", d.pinned ? "unpin" : "pin")}</div>
- ${d.group || d.tag ? `<div>${esc(d.group)} ${esc(d.tag)}</div>` : ""}<p>${esc(doc.notes[n.id])}</p>
+ ${d.group || d.tag ? `<div>${esc(d.group)} ${esc(d.tag)}</div>` : ""}<p>${esc(doc.notes[n.id])}</p>${properties(doc, n, n.type)}
  <small>${esc(d.source)} ${d.created ? date(d.created) : ""}</small>
  ${["username", "domain"].includes(n.type) ? btn("expand", "expand", "expand") : ""}
  ${/^https?:\/\//i.test(n.label) ? `<a href="${esc(n.label)}" rel="noopener noreferrer" target="_blank">${icon("external-link")} ${t("visit")}</a>${btn("meta", "file-search", "meta")}` : ""}

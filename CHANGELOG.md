@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0
+
+- Added event playback with dated connection changes and a shared time slider for the graph and map.
+- Added an offline map, city suggestions, coordinate entry and straight-line distances between events.
+- Added optional password encryption for individual cases, including all revisions and attachments. Database backups retain encryption. Exported files remain unencrypted.
+- Added case-specific node and relationship types with icons, colors and text fields.
+- Included events and custom properties in reports and added six events to the Aurora example.
+
 ## 2.0.0
 
 - Added a Windows x64 desktop launcher, portable package and per-user installer.

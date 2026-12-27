@@ -1,6 +1,14 @@
+from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    StringConstraints,
+    model_validator,
+)
 
 Key = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9._:-]{1,500}$")]
 Title = Annotated[
@@ -53,9 +61,74 @@ class Details(Model):
     url: str = ""
 
 
+CustomKey = Annotated[str, StringConstraints(pattern=r"^custom:[a-zA-Z0-9_-]{1,64}$")]
+Property = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)
+]
+
+
+class EntityType(Model):
+    id: CustomKey
+    kind: Literal["node", "edge"]
+    name: Title
+    icon: Literal[
+        "user",
+        "house",
+        "map-pin",
+        "car",
+        "briefcase",
+        "phone",
+        "building",
+        "banknote",
+        "globe",
+        "mail",
+        "file",
+        "server",
+        "link",
+        "star",
+        "flag",
+        "tag",
+        "camera",
+        "shield",
+        "plane",
+        "box",
+    ]
+    color: str = Field(pattern=r"^#[a-fA-F0-9]{6}$")
+    fields: list[Property] = Field(default_factory=list, max_length=24)
+
+    @model_validator(mode="after")
+    def fields_unique(self):
+        if len(set(self.fields)) != len(self.fields):
+            raise ValueError("Duplicate field")
+        return self
+
+
+class Event(Model):
+    id: Key
+    title: Title
+    at: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$")
+    note: str = ""
+    place: str = Field(default="", max_length=250)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
+    nodes: list[Key] = Field(default_factory=list, max_length=10000)
+    starts: list[Key] = Field(default_factory=list, max_length=30000)
+    ends: list[Key] = Field(default_factory=list, max_length=30000)
+
+    @model_validator(mode="after")
+    def valid(self):
+        datetime.fromisoformat(self.at)
+        if (self.lat is None) != (self.lon is None):
+            raise ValueError("Incomplete location")
+        if len(set(self.starts + self.ends)) != len(self.starts) + len(self.ends):
+            raise ValueError("Duplicate transition")
+        return self
+
+
 class Node(Model):
     id: Key
-    type: Kind
+    type: Kind | CustomKey
+    properties: dict[Property, str] = Field(default_factory=dict, max_length=24)
     label: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)
     ]
@@ -68,7 +141,8 @@ class Edge(Model):
     source: Key
     target: Key
     label: str
-    relation: Relation = "related"
+    relation: Relation | CustomKey = "related"
+    properties: dict[Property, str] = Field(default_factory=dict, max_length=24)
     bidirectional: bool = False
 
 
@@ -113,6 +187,35 @@ class Document(Graph):
     conclusions: str = ""
     comments: list[Comment] = Field(default_factory=list, max_length=20000)
 
+    events: list[Event] = Field(default_factory=list, max_length=10000)
+    types: list[EntityType] = Field(default_factory=list, max_length=200)
+
+    @model_validator(mode="after")
+    def references(self):
+        types = {x.id: x for x in self.types}
+        if len(types) != len(self.types) or len({e.id for e in self.events}) != len(
+            self.events
+        ):
+            raise ValueError("Duplicate identifier")
+        for kind, items in (("node", self.nodes), ("edge", self.edges)):
+            for item in items:
+                code = item.type if kind == "node" else item.relation
+                definition = types.get(code)
+                if code.startswith("custom:") and (
+                    not definition or definition.kind != kind
+                ):
+                    raise ValueError("Unknown type")
+                if not item.properties.keys() <= set(
+                    definition.fields if definition else []
+                ):
+                    raise ValueError("Unknown property")
+        nodes = {n.id for n in self.nodes}
+        edges = {e.id for e in self.edges}
+        for e in self.events:
+            if not set(e.nodes) <= nodes or not set(e.starts + e.ends) <= edges:
+                raise ValueError("Unknown event target")
+        return self
+
 
 class Change(Model):
     rev: int = Field(ge=1)
@@ -133,7 +236,19 @@ class Change(Model):
     ] = "edit"
 
 
+Password = Annotated[SecretStr, Field(min_length=10, max_length=512)]
+
+
+class Unlock(Model):
+    password: Password
+
+
+class Protect(Unlock):
+    rev: int = Field(ge=1)
+
+
 class NewCase(Model):
+    password: Password | None = None
     name: Title
     description: str = ""
 

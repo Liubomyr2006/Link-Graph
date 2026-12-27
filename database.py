@@ -10,6 +10,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 
 from backend.models import Document
+from backend.vault import Vault, seal, unseal
 
 
 def now():
@@ -30,6 +31,7 @@ def root_path():
 
 class Store:
     def __init__(self, root):
+        self.vault = Vault()
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.path = self.root / "linkgraph-v2.sqlite3"
@@ -39,6 +41,9 @@ class Store:
             CREATE TABLE IF NOT EXISTS cases(
                 id TEXT PRIMARY KEY, rev INTEGER NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL,
                 body TEXT NOT NULL, legacy TEXT UNIQUE);
+            CREATE TABLE IF NOT EXISTS protection(
+                cid TEXT PRIMARY KEY REFERENCES cases ON DELETE CASCADE,
+                version INTEGER NOT NULL, salt BLOB NOT NULL, verifier BLOB NOT NULL);
             CREATE TABLE IF NOT EXISTS history(
                 cid TEXT REFERENCES cases ON DELETE CASCADE,
                 rev INTEGER, at TEXT NOT NULL, action TEXT NOT NULL, body TEXT NOT NULL,
@@ -57,6 +62,7 @@ class Store:
         with closing(sqlite3.connect(self.path, timeout=10)) as db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys=ON")
+            db.execute("PRAGMA secure_delete=ON")
             with db:
                 db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
                 yield db
@@ -89,13 +95,33 @@ class Store:
     def listing(self, q=""):
         with self.db() as db:
             rows = db.execute(
-                "SELECT id,rev,created,updated,body FROM cases ORDER BY updated DESC"
+                """SELECT id,rev,created,updated,protection.cid AS protected,
+                   CASE WHEN protection.cid IS NULL THEN body END AS body
+                   FROM cases LEFT JOIN protection ON id=cid ORDER BY updated DESC"""
             )
             results = []
             for row in rows:
+                if row["protected"]:
+                    if not q:
+                        results.append(
+                            {
+                                "id": row["id"],
+                                "rev": row["rev"],
+                                "created": row["created"],
+                                "updated": row["updated"],
+                                "protected": True,
+                                "name": "",
+                                "description": "",
+                                "nodes": 0,
+                                "edges": 0,
+                                "files": 0,
+                            }
+                        )
+                    continue
                 if q.casefold() not in row["body"].casefold():
                     continue
                 item = dict(row)
+                item.pop("protected")
                 doc = json.loads(item.pop("body"))
                 results.append(
                     dict(
@@ -117,11 +143,14 @@ class Store:
             if n.get("data", {}).get("file_id")
         }
 
-    @staticmethod
-    def row(db, cid, rev=None):
+    def row(self, db, cid, rev=None):
         row = db.execute("SELECT * FROM cases WHERE id=?", (cid,)).fetchone()
         if not row:
             raise HTTPException(404, "case")
+        key = self.vault.key(db, cid)
+        if key and row["rev"]:
+            row = dict(row)
+            row["body"] = unseal(key, f"{cid}/current/{row['rev']}", row["body"])
         if rev is not None and row["rev"] != rev:
             raise HTTPException(409, "conflict")
         return row
@@ -130,14 +159,14 @@ class Store:
         row = self.row(db, cid)
         doc = json.loads(row["body"])
         refs = self.refs(doc)
-        files = [
-            dict(f)
-            for f in db.execute(
-                "SELECT id,name,mime,sha,added,length(content) AS size FROM files WHERE cid=?",
-                (cid,),
-            )
-            if f["id"] in refs
-        ]
+        key = self.vault.key(db, cid)
+        files = []
+        for f in db.execute(
+            "SELECT id,name,mime,sha,added,length(content) AS size FROM files WHERE cid=?",
+            (cid,),
+        ):
+            if f["id"] in refs:
+                files.append(self.file_record(key, cid, f))
         timeline = [
             dict(h)
             for h in db.execute(
@@ -145,15 +174,16 @@ class Store:
                 (cid,),
             )
         ]
-        return dict(
-            id=cid,
-            rev=row["rev"],
-            created=row["created"],
-            updated=row["updated"],
-            document=doc,
-            files=files,
-            timeline=timeline,
-        )
+        return {
+            "id": cid,
+            "rev": row["rev"],
+            "created": row["created"],
+            "updated": row["updated"],
+            "protected": key is not None,
+            "document": doc,
+            "files": files,
+            "timeline": timeline,
+        }
 
     def get(self, cid):
         with self.db() as db:
@@ -172,22 +202,29 @@ class Store:
         if len(body.encode()) > 25 * 1024**2:
             raise HTTPException(413, "size")
         rev = self.row(db, cid)["rev"] + 1
+        key = self.vault.key(db, cid)
+        if key:
+            current = seal(key, f"{cid}/current/{rev}", body.encode())
+            history = seal(key, f"{cid}/history/{rev}", body.encode())
+        else:
+            current = history = body
         stamp = now()
         db.execute(
             "UPDATE cases SET body=?,rev=?,updated=? WHERE id=?",
-            (body, rev, stamp, cid),
+            (current, rev, stamp, cid),
         )
         db.execute(
-            "INSERT INTO history VALUES(?,?,?,?,?)", (cid, rev, stamp, action, body)
+            "INSERT INTO history VALUES(?,?,?,?,?)", (cid, rev, stamp, action, history)
         )
         return self.view(db, cid)
 
-    def create(self, doc, action="create", files=(), legacy=None):
+    def create(self, doc, action="create", files=(), legacy=None, password=None):
         with self.db(True) as db:
             if (
                 legacy
                 and db.execute(
-                    "SELECT id FROM cases WHERE legacy=?", (legacy,)
+                    "SELECT id FROM cases WHERE legacy IN (?,?)",
+                    (legacy, self.legacy_id(legacy)),
                 ).fetchone()
             ):
                 return None
@@ -196,9 +233,14 @@ class Store:
                 "INSERT INTO cases VALUES(?,0,?,?,?,?)",
                 (cid, now(), now(), "{}", legacy),
             )
+            if password is not None:
+                _, token = self.vault.enable(db, cid, password)
             for meta, content in files:
                 self.insert(db, cid, meta, content)
-            return self.write(db, cid, doc, action)
+            result = self.write(db, cid, doc, action)
+            if password is not None:
+                result["session"] = token
+            return result
 
     def update(self, cid, change):
         with self.db(True) as db:
@@ -213,15 +255,93 @@ class Store:
             ).fetchone()
             if not row:
                 raise HTTPException(404, "revision")
-            return self.write(db, cid, json.loads(row[0]), "restore")
+            key = self.vault.key(db, cid)
+            body = unseal(key, f"{cid}/history/{old}", row[0]) if key else row[0]
+            return self.write(db, cid, json.loads(body), "restore")
 
     def delete(self, cid, rev):
         with self.db(True) as db:
             self.row(db, cid, rev)
             db.execute("DELETE FROM cases WHERE id=?", (cid,))
 
+        self.vault.forget(cid, all_sessions=True)
+
     @staticmethod
-    def insert(db, cid, meta, content):
+    def legacy_id(path):
+        return "path:" + hashlib.sha256(path.encode()).hexdigest() if path else None
+
+    def protect(self, cid, rev, password):
+        with self.db(True) as db:
+            row = self.row(db, cid, rev)
+            if self.vault.key(db, cid):
+                raise HTTPException(409, "protected")
+            key, token = self.vault.enable(db, cid, password)
+            try:
+                current = seal(key, f"{cid}/current/{rev}", row["body"].encode())
+                db.execute(
+                    "UPDATE cases SET body=?,legacy=? WHERE id=?",
+                    (current, self.legacy_id(row["legacy"]), cid),
+                )
+                for h in db.execute("SELECT rev,body FROM history WHERE cid=?", (cid,)):
+                    data = seal(key, f"{cid}/history/{h['rev']}", h["body"].encode())
+                    db.execute(
+                        "UPDATE history SET body=? WHERE cid=? AND rev=?",
+                        (data, cid, h["rev"]),
+                    )
+                ids = db.execute("SELECT id FROM files WHERE cid=?", (cid,)).fetchall()
+                for (fid,) in ids:
+                    f = dict(
+                        db.execute(
+                            "SELECT * FROM files WHERE cid=? AND id=?", (cid, fid)
+                        ).fetchone()
+                    )
+                    if hashlib.sha256(f["content"]).hexdigest() != f["sha"]:
+                        raise HTTPException(409, "integrity")
+                    meta, content = self.encrypt_file(key, cid, f, f["content"])
+                    db.execute(
+                        "UPDATE files SET name=?,mime='',sha='',added='',content=? WHERE cid=? AND id=?",
+                        (meta, content, cid, fid),
+                    )
+                return dict(self.view(db, cid), session=token)
+            except Exception:
+                self.vault.forget(cid)
+                raise
+
+    def unlock(self, cid, password):
+        with self.db() as db:
+            token = self.vault.unlock(db, cid, password)
+            try:
+                return dict(self.view(db, cid), session=token)
+            except Exception:
+                self.vault.forget(cid)
+                raise
+
+    @staticmethod
+    def encrypt_file(key, cid, meta, content):
+        prefix = f"{cid}/file/{meta['id']}"
+        info = {k: meta[k] for k in ("name", "mime", "sha", "added")}
+        info["size"] = len(content)
+        return (
+            seal(key, prefix + "/meta", json.dumps(info).encode()),
+            seal(key, prefix + "/bytes", content),
+        )
+
+    @staticmethod
+    def file_record(key, cid, row):
+        info = dict(row)
+        if key:
+            prefix = f"{cid}/file/{info['id']}"
+            info.update(json.loads(unseal(key, prefix + "/meta", info["name"])))
+            if "content" in info:
+                info["content"] = unseal(key, prefix + "/bytes", info["content"])
+        return info
+
+    def insert(self, db, cid, meta, content):
+        key = self.vault.key(db, cid)
+        meta = dict(meta, sha=hashlib.sha256(content).hexdigest())
+        if key:
+            name, content = self.encrypt_file(key, cid, meta, content)
+            meta.update(name=name, mime="", sha="", added="")
         db.execute(
             "INSERT INTO files VALUES(?,?,?,?,?,?,?)",
             (
@@ -229,19 +349,23 @@ class Store:
                 meta["id"],
                 meta["name"],
                 meta["mime"],
-                hashlib.sha256(content).hexdigest(),
+                meta["sha"],
                 meta["added"],
                 content,
             ),
         )
 
+    def read_file(self, db, cid, fid):
+        key = self.vault.key(db, cid)
+        row = db.execute(
+            "SELECT * FROM files WHERE cid=? AND id=?", (cid, fid)
+        ).fetchone()
+        if not row:
+            raise HTTPException(404, "file")
+        return self.file_record(key, cid, row)
+
     def file(self, cid, fid):
         with self.db() as db:
             if fid not in self.refs(json.loads(self.row(db, cid)["body"])):
                 raise HTTPException(404, "file")
-            row = db.execute(
-                "SELECT * FROM files WHERE cid=? AND id=?", (cid, fid)
-            ).fetchone()
-            if not row:
-                raise HTTPException(404, "file")
-            return dict(row)
+            return self.read_file(db, cid, fid)

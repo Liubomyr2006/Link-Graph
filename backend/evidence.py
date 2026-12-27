@@ -97,9 +97,7 @@ def archive(store, cid, rev, fp):
             "case.json", json.dumps(view, ensure_ascii=False, separators=(",", ":"))
         )
         for f in view["files"]:
-            content = db.execute(
-                "SELECT content FROM files WHERE cid=? AND id=?", (cid, f["id"])
-            ).fetchone()[0]
+            content = store.read_file(db, cid, f["id"])["content"]
             if hashlib.sha256(content).hexdigest() != f["sha"]:
                 raise HTTPException(409, "integrity")
             z.writestr("evidence/" + f["id"], content)

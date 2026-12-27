@@ -3,19 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Link Graph 2.0</title>
+    <title>Link Graph 2.4</title>
+    <link rel="stylesheet" href="/static/atlas/leaflet.css" />
     <link rel="stylesheet" href="/static/styles.css" />
     <link rel="icon" href="/static/mark.svg" />
+    <link rel="stylesheet" href="/static/workspace.css" />
   </head>
   <body>
     <header>
-      <button id="home"><img src="/static/mark.svg" alt="" />Link Graph <small>2.0</small></button>
+      <button id="home"><img src="/static/mark.svg" alt="" />Link Graph <small>2.4</small></button>
       <nav id="nav"></nav>
       <div class="grow"></div>
       <div id="state" role="status"></div>
       <div id="tools"></div>
     </header>
     <div id="strip" hidden></div>
+    <div id="modes" hidden></div>
+    <section id="explorer" hidden></section>
     <main id="dashboard"></main>
     <main id="work" hidden>
       <aside id="left"></aside>
@@ -34,6 +38,8 @@
     <div id="popup" hidden></div>
     <div id="toast" role="alert" hidden></div>
     <script src="/static/cytoscape.min.js"></script>
+    <script src="/static/atlas/leaflet.js"></script>
+    <script src="/static/atlas/topojson-client.min.js"></script>
     <script type="module" src="/static/app.js"></script>
   </body>
 </html>

@@ -7,13 +7,15 @@ from urllib.parse import quote
 
 import httpx
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import evidence, providers, reports
-from backend.models import Change, NewCase, Revision, Settings
+from backend.models import Change, NewCase, Protect, Revision, Settings, Unlock
+from backend.vault import session
 from database import Store, root_path
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -22,7 +24,7 @@ STATIC = Path(__file__).resolve().parent / "static"
 def create_app(root=None):
     mimetypes.add_type("application/javascript", ".js")
     mimetypes.add_type("text/css", ".css")
-    service = FastAPI(title="Link Graph Desktop", version="2.0.0")
+    service = FastAPI(title="Link Graph Desktop", version="2.4.0")
     service.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
     )
@@ -43,13 +45,17 @@ def create_app(root=None):
             > evidence.MAX_IMPORT + 1048576
         ):
             return Response(status_code=413)
-        response = await call_next(request)
+        context = session.set(request.headers.get("x-case-session", ""))
+        try:
+            response = await call_next(request)
+        finally:
+            session.reset(context)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Cache-Control"] = "no-store"
         response.headers["Referrer-Policy"] = "no-referrer"
         if request.url.path == "/":
             response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+                "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
             )
         return response
 
@@ -57,6 +63,7 @@ def create_app(root=None):
     def upstream(request, exc):
         return JSONResponse({"detail": "network"}, status_code=502)
 
+    @service.exception_handler(RequestValidationError)
     @service.exception_handler(ValidationError)
     def invalid(request, exc):
         return JSONResponse({"detail": "invalid"}, status_code=422)
@@ -86,7 +93,30 @@ def create_app(root=None):
 
     @service.post("/api/cases")
     def create(item: NewCase):
-        return store.create(dict(**item.model_dump(), nodes=[], edges=[]))
+        password = item.password.get_secret_value() if item.password else None
+        return store.create(
+            dict(name=item.name, description=item.description, nodes=[], edges=[]),
+            password=password,
+        )
+
+    @service.post("/api/cases/{cid}/protect")
+    def protect(cid: str, item: Protect):
+        return store.protect(cid, item.rev, item.password.get_secret_value())
+
+    @service.post("/api/cases/{cid}/unlock")
+    def unlock(cid: str, item: Unlock):
+        return store.unlock(cid, item.password.get_secret_value())
+
+    @service.post("/api/cases/{cid}/touch")
+    def touch(cid: str):
+        with store.db() as db:
+            store.vault.key(db, cid)
+        return {"ok": True}
+
+    @service.post("/api/cases/{cid}/lock")
+    def lock(cid: str):
+        store.vault.forget(cid)
+        return {"locked": True}
 
     @service.post("/api/import")
     def ingest(file: UploadFile):

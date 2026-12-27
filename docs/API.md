@@ -1,14 +1,18 @@
-# Link Graph API 2.0
+# Link Graph API 2.4
 
 Start with `python -m uvicorn app:app --host 127.0.0.1`. See `/docs` and `/openapi.json` for model schemas. The Windows application selects a free loopback port. Use the same origin. There are no user accounts.
 
 ## Case lifecycle
 
-Create a case with `POST /api/cases` and a JSON object such as `{"name":"Review","description":"December"}`. The response includes `id`, `rev`, `created`, `updated`, `document`, `files` and `timeline`. The document contains `name`, `description`, `conclusions`, `nodes`, `edges`, `notes` and `comments`. Use the returned document as the starting point for the next update.
+Create a case with `POST /api/cases` and a JSON object such as `{"name":"Review","description":"December"}`. The response includes `id`, `rev`, `created`, `updated`, `document`, `files`, `protected` and `timeline`. The document contains `name`, `description`, `conclusions`, `nodes`, `edges`, `notes`, `comments`, `events` and `types`. Use the returned document as the starting point for the next update.
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/cases?q=term` | Search summaries, newest first |
+| POST | `/api/cases/{id}/protect` | Encrypt an existing case with `rev` and `password` |
+| POST | `/api/cases/{id}/unlock` | Open with `password` and receive a session |
+| POST | `/api/cases/{id}/touch` | Refresh the active session |
+| POST | `/api/cases/{id}/lock` | Revoke the current session |
 | GET | `/api/cases/{id}` | Read the entire current case |
 | PUT | `/api/cases/{id}` | Send `rev`, the complete `document` and an optional `action` |
 | DELETE | `/api/cases/{id}?rev=3` | Delete the case, its history and files |
@@ -20,7 +24,17 @@ Create a case with `POST /api/cases` and a JSON object such as `{"name":"Review"
 | POST | `/api/backup` | Create a full SQLite backup and return its local path |
 | GET, PUT | `/api/settings` | Read or replace interface preferences |
 
-Example update for a new case at revision 1
+### Protected cases
+
+Set `password` (10 to 512 characters) on creation or call `protect` on an existing case. Creation with a password, protection and unlock return a `session` in the response. Send this value in `X-Case-Session` on subsequent requests for that case, including files, exports, touch and lock. Do not persist the token or put it in a URL. An incorrect password returns 403. Missing or expired sessions return 423. Case listings omit protected names, descriptions and counts. Database backup retains encryption. Exports are plaintext.
+
+### Events and types
+
+The top-level `timeline` lists saved revisions. A separate `document.events` array holds dated occurrences. Each has an `id`, `title`, UTC `at` in `YYYY-MM-DDTHH:mm` format and optional `note`, `place`, paired `lat` and `lon`, participant node IDs in `nodes`, and edge IDs in `starts` or `ends`. The client preserves insertion order for equal timestamps. A connection is initially active unless its first change is a start.
+
+Define a type in `document.types` with an ID such as `custom:station`, a `kind` of `node` or `edge`, a `name`, a supported `icon`, a hex `color` and up to 24 unique names in `fields`. Use the ID as a node's `type` or an edge's `relation`. Store field values as strings in `properties`.
+
+### Example update for a new case at revision 1
 
 ```json
 {
@@ -32,15 +46,16 @@ Example update for a new case at revision 1
     "conclusions": "",
     "nodes": [{"id":"n1","type":"input","label":"Example","position":{"x":10,"y":50},"data":{"confidence":70}}],
     "edges": [],
+    "events": [{"id":"e1","title":"Meeting","at":"2026-03-04T08:30","nodes":["n1"],"place":"Bonn","lat":50.735,"lon":7.102}],
     "notes": {"n1":"Review later"},
     "comments": [{"node_id":"n1","text":"Added source","created":"2026-12-01T10:00:00Z"}]
   }
 }
 ```
 
-IDs are unique across nodes and edges. An edge needs `id`, `source`, `target` and `label`. The optional relation is one of `related`, `supports`, `contradicts`, `possible` and `owns`. `bidirectional` defaults to false. Self-loops, unknown endpoints and foreign file IDs are rejected.
+IDs are unique across nodes and edges. An edge needs `id`, `source`, `target` and `label`. Built-in relations are `related`, `supports`, `contradicts`, `possible` and `owns`. `bidirectional` defaults to false. Self-loops, unknown endpoints and foreign file IDs are rejected.
 
-On HTTP 409, check `detail`. A conflict requires reading the latest revision and reconciling local changes. An integrity error means the saved attachment checksum failed. HTTP 413 indicates a size limit and 422 indicates invalid input.
+On HTTP 409, check `detail`. A conflict requires reading the latest revision and reconciling local changes. An integrity error means a record failed authentication or an attachment checksum did not match. HTTP 413 indicates a size limit and 422 indicates invalid input.
 
 ## Lookup
 

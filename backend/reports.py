@@ -2,6 +2,7 @@ import base64
 import csv
 import html
 import io
+import json
 import math
 import os
 import xml.etree.ElementTree as ET
@@ -44,6 +45,7 @@ def diagram(doc):
             )
             for k, (x, y) in coords.items()
         }
+    palette = {x["id"]: x["color"] for x in doc.get("types", [])}
     for edge in doc["edges"]:
         start, end = coords[edge["source"]], coords[edge["target"]]
         color = {
@@ -52,7 +54,7 @@ def diagram(doc):
             "supports": "#1d997c",
             "contradicts": "#ce4c5d",
             "possible": "#c88a29",
-        }[edge["relation"]]
+        }.get(edge["relation"], palette.get(edge["relation"], "#8298b8"))
         draw.line([start, end], color, 3)
         if edge["label"] and len(doc["edges"]) < 35 and math.dist(start, end) > 135:
             label = edge["label"].splitlines()[0][:16]
@@ -88,13 +90,20 @@ def diagram(doc):
 def sections(view):
     doc = view["document"]
     lookup = {n["id"]: n["label"] for n in doc["nodes"]}
+    names = {x["id"]: x["name"] for x in doc.get("types", [])}
+    connections = {
+        e[
+            "id"
+        ]: f"{lookup[e['source']]} → {lookup[e['target']]} ({e['label'] or names.get(e['relation'], e['relation'])})"
+        for e in doc["edges"]
+    }
     yield (
         "Nodes",
         ["Name", "Type", "Group / tag", "Status", "Confidence", "Notes"],
         [
             [
                 n["label"],
-                n["type"],
+                names.get(n["type"], n["type"]),
                 " / ".join(filter(None, [d["group"], d["tag"]])),
                 d["status"],
                 "" if d["confidence"] is None else str(d["confidence"]) + "%",
@@ -110,7 +119,7 @@ def sections(view):
         [
             [
                 lookup[e["source"]],
-                e["relation"],
+                names.get(e["relation"], e["relation"]),
                 e["label"],
                 lookup[e["target"]],
                 "Yes" if e["bidirectional"] else "No",
@@ -156,10 +165,47 @@ def sections(view):
         ],
     )
     yield (
-        "Timeline",
+        "Revision history",
         ["Revision", "Time (UTC)", "Change"],
         [[str(t["rev"]), t["at"], t["action"]] for t in reversed(view["timeline"])],
     )
+    if doc.get("events"):
+        yield (
+            "Events",
+            [
+                "UTC",
+                "Event",
+                "Place",
+                "Coordinates",
+                "Nodes",
+                "Started",
+                "Ended",
+                "Notes",
+            ],
+            [
+                [
+                    e["at"].replace("T", " "),
+                    e["title"],
+                    e["place"],
+                    f"{e['lat']}, {e['lon']}" if e["lat"] is not None else "",
+                    ", ".join(lookup[n] for n in e["nodes"]),
+                    ", ".join(connections[n] for n in e["starts"]),
+                    ", ".join(connections[n] for n in e["ends"]),
+                    e["note"],
+                ]
+                for e in sorted(doc["events"], key=lambda item: item["at"])
+            ],
+        )
+    if names:
+        yield (
+            "Properties",
+            ["Object", "Property", "Value"],
+            [
+                [lookup.get(x["id"], connections.get(x["id"])), k, v]
+                for x in doc["nodes"] + doc["edges"]
+                for k, v in x.get("properties", {}).items()
+            ],
+        )
     yield "Conclusions", ["Summary"], [[doc["conclusions"]]]
 
 
@@ -176,6 +222,7 @@ def graphml(doc):
         "status",
         "relation",
         "bidirectional",
+        "properties",
         "id",
         "x",
         "y",
@@ -193,6 +240,7 @@ def graphml(doc):
             if v is not None:
                 ET.SubElement(element, "data", key=k).text = str(v)
 
+    names = {x["id"]: x["name"] for x in doc.get("types", [])}
     for n in doc["nodes"]:
         el = ET.SubElement(graph, "node", id=ids[n["id"]])
         fields(
@@ -200,7 +248,8 @@ def graphml(doc):
             dict(
                 id=n["id"],
                 label=n["label"],
-                type=n["type"],
+                type=names.get(n["type"], n["type"]),
+                properties=json.dumps(n.get("properties", {}), ensure_ascii=False),
                 note=doc["notes"].get(n["id"], ""),
                 **(n["position"] or {}),
                 **{
@@ -213,14 +262,23 @@ def graphml(doc):
         el = ET.SubElement(
             graph, "edge", id=f"e{i}", source=ids[e["source"]], target=ids[e["target"]]
         )
-        fields(el, {k: e[k] for k in ("id", "label", "relation", "bidirectional")})
+        fields(
+            el,
+            dict(
+                id=e["id"],
+                label=e["label"],
+                relation=names.get(e["relation"], e["relation"]),
+                bidirectional=e["bidirectional"],
+                properties=json.dumps(e.get("properties", {}), ensure_ascii=False),
+            ),
+        )
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
 def report(view, fmt):
     doc = view["document"]
     title = doc["name"]
-    info = f"Link Graph 2.0   /   {view['updated']}   /   v{view['rev']}"
+    info = f"Link Graph 2.4   /   {view['updated']}   /   v{view['rev']}"
     if fmt == "graphml":
         return graphml(doc)
     if fmt == "csv":

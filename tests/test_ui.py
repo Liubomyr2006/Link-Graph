@@ -145,3 +145,129 @@ def test_case_workflow(tmp_path, monkeypatch):
             assert 0 <= pos["x"] and pos["x"] + pos["width"] <= 390
         assert not errors, errors
         browser.close()
+
+
+def test_events_map_types_and_case_lock(tmp_path):
+    playwright = pytest.importorskip("playwright.sync_api")
+    from app import create_app
+    from desktop import local_server
+
+    errors = []
+    app = create_app(tmp_path)
+    with local_server(app) as url, playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("BROWSER_BIN"))
+        page = browser.new_page(viewport={"width": 1366, "height": 810})
+        page.set_default_timeout(10000)
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url)
+
+        def click(action):
+            page.locator(f'[data-action="{action}"]:visible').first.click()
+
+        def fill(key, value):
+            page.fill(f"dialog [name='{key}']", value)
+
+        def submit():
+            page.click("dialog button[type=submit]")
+            page.wait_for_selector("dialog", state="hidden")
+
+        click("example")
+        page.locator("#items .entry").nth(6).wait_for()
+        click("chronology")
+        assert "8 / 9" in page.inner_text("#stepStats")
+        click("prevStep")
+        assert "7 / 9" in page.inner_text("#stepStats")
+        page.press("#position", "Home")
+        assert page.input_value("#position") == "0"
+        click("play")
+        page.wait_for_selector("#eventList .active")
+        click("pause")
+        page.press("#position", "End")
+        click("geoView")
+        page.locator(".geoPin").nth(5).wait_for()
+        assert "6 / 6" in page.inner_text("#stepStats")
+        click("route")
+        page.locator("#scene").click(position={"x": 180, "y": 260})
+        assert page.input_value("input[name=lat]")
+        assert page.input_value("input[name=lon]")
+        fill("eventName", "A test visit")
+        fill("at", "2026-04-10T09:00")
+        page.locator("dialog details summary").last.click()
+        page.locator("dialog select[data-edge]").first.select_option("ends")
+        submit()
+        page.get_by_text("A test visit", exact=True).first.wait_for()
+        click("eventEdit")
+        fill("place", "Site 1")
+        submit()
+        page.wait_for_selector("#eventDetails :text('Site 1')")
+        click("graphView")
+        click("entityTypes")
+        for kind, name, key in [
+            ("node", "Station", "Code"),
+            ("edge", "Railway", "Line"),
+        ]:
+            page.click("#typeNew")
+            page.select_option("select[name=kind]", kind)
+            fill("typeName", name)
+            page.locator(".symbols label").nth(1).click()
+            fill("attrs", key)
+            page.click("dialog button[type=submit]")
+            page.wait_for_selector("#typeNew")
+        click("close")
+        click("add")
+        fill("label", "Test station")
+        page.select_option("select[name=type]", label="Station")
+        fill("attr-0", "LE1")
+        submit()
+        click("protect")
+        password = "test passphrase 24"
+        fill("password", password)
+        fill("confirmPassword", password)
+        submit()
+        click("lock")
+        page.wait_for_selector("#cards [data-action=open]")
+        assert "Aurora" not in page.inner_text("#cards")
+        click("open")
+        fill("password", "incorrect password")
+        page.click("dialog button[type=submit]")
+        page.wait_for_selector("dialog #toast:visible")
+        fill("password", password)
+        submit()
+        page.get_by_text("Test station", exact=True).first.wait_for()
+        click("geoView")
+        page.locator(".geoPin").nth(6).wait_for()
+        assert "Site 1" in page.inner_text("#eventDetails")
+        click("export")
+        with page.expect_download() as downloaded:
+            page.locator("dialog a[download]", has_text="ZIP").click()
+        with zipfile.ZipFile(downloaded.value.path()) as archive:
+            manifest = archive.read(archive.namelist()[0])
+            assert b"LE1" in manifest and b"Railway" in manifest
+        click("close")
+        click("eventDelete")
+        submit()
+        page.wait_for_selector("#stepIndex:text('6 / 6')")
+        click("lock")
+        page.wait_for_selector("#dashboard:visible")
+        click("new")
+        fill("name", "Initially encrypted")
+        page.check("input[name=secure]")
+        fill("password", password)
+        fill("confirmPassword", password)
+        submit()
+        page.wait_for_selector("#work:visible")
+        cid = app.state.store.listing()[0]["id"]
+        app.state.store.vault.forget(cid, all_sessions=True)
+        click("add")
+        fill("label", "Pending changes")
+        submit()
+        click("save")
+        page.wait_for_selector("body.suspended")
+        fill("password", password)
+        submit()
+        click("lock")
+        page.wait_for_selector("#dashboard:visible")
+        assert "Initially encrypted" not in page.inner_text("#cards")
+        assert app.state.store.listing()[0]["rev"] == 2
+        assert not errors, errors
+        browser.close()

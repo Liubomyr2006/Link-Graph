@@ -1,3 +1,4 @@
+import { caseAccess } from "./access.js";
 import { paths } from "./icons.js";
 import { t } from "../i18n.js";
 export const $ = (s) => document.querySelector(s);
@@ -12,11 +13,14 @@ export const btn = (action, glyph, key = "", cls = "", value = "") =>
   `<button type="button" class="${cls}" data-action="${action}" data-value="${esc(value)}" title="${esc(t(key || action))}" aria-label="${esc(t(key || action))}">${glyph ? icon(glyph) : ""}${key ? esc(t(key)) : ""}</button>`;
 export const options = (pairs, current) =>
   pairs
-    .map(([v, k]) => `<option value="${esc(v)}" ${v === current ? "selected" : ""}>${esc(k)}</option>`)
+    .map(
+      ([v, k]) => `<option value="${esc(v)}" ${v === current ? "selected" : ""}>${esc(k)}</option>`,
+    )
     .join("");
 export const field = (k, v = "", type = "text", extra = "") =>
   `<label>${t(k)}<input name="${k}" type="${type}" value="${esc(v)}" ${extra}></label>`;
-export const area = (k, v = "") => `<label>${t(k)}<textarea name="${k}">${esc(v)}</textarea></label>`;
+export const area = (k, v = "") =>
+  `<label>${t(k)}<textarea name="${k}">${esc(v)}</textarea></label>`;
 export const select = (k, list, v) =>
   `<label>${t(k)}<select name="${k}">${options(
     list.map((m) => [m, t(m === "link" ? "url" : m)]),
@@ -40,6 +44,12 @@ export function modal(title, body, submit, key = "save") {
   const d = $("#dialog");
   document.body.append($("#toast"));
   $("#toast").hidden = true;
+  d.onclose = () => {
+    if (d.open) return;
+    document.body.append($("#toast"));
+    d.replaceChildren();
+    d.onsubmit = null;
+  };
   d.innerHTML = `<form><div class="row"><h2>${esc(title)}</h2><span class="grow"></span>${btn("close", "x")}</div>${body}${submit ? `<button type="submit" class="primary">${t(key)}</button>` : ""}</form>`;
   d.querySelector("form").onsubmit = async (e) => {
     e.preventDefault();
@@ -63,26 +73,33 @@ export async function api(path, method = "GET", data) {
   const form = data instanceof FormData;
   const resp = await fetch("/api/" + path, {
     method,
-    headers: form ? {} : { "Content-Type": "application/json" },
+    headers: {
+      ...caseAccess.headers(path),
+      ...(form ? {} : { "Content-Type": "application/json" }),
+    },
     body: form ? data : JSON.stringify(data),
   });
   if (!resp.ok) {
     const detail = (await resp.json().catch(() => ({}))).detail;
     const error = new Error(
       t(
-        resp.status === 413
-          ? "sizeError"
-          : detail === "conflict"
-            ? "conflict"
-            : detail === "integrity"
-              ? "damaged"
-              : resp.status === 422
-                ? "invalid"
-                : resp.status === 429
-                  ? "limit"
-                  : resp.status === 404
-                    ? "missing"
-                    : "error",
+        resp.status === 423
+          ? "protectedCase"
+          : detail === "password"
+            ? "wrongPassword"
+            : resp.status === 413
+              ? "sizeError"
+              : detail === "conflict"
+                ? "conflict"
+                : detail === "integrity"
+                  ? "damaged"
+                  : resp.status === 422
+                    ? "invalid"
+                    : resp.status === 429
+                      ? "limit"
+                      : resp.status === 404
+                        ? "missing"
+                        : "error",
       ) +
         " (" +
         resp.status +

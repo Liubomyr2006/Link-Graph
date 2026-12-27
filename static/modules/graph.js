@@ -102,9 +102,9 @@ export function graph(events) {
           "border-opacity": 1,
           "border-width": 3,
           "line-color": "#9d90ff",
-          width: (el) => (el.isNode() ? el.data("size") : 4),
         },
       },
+      { selector: "edge:selected,edge.hit", style: { width: 4 } },
       { selector: ".dim", style: { opacity: 0.12 } },
       { selector: ".light", style: { color: "#233353" } },
     ],
@@ -114,6 +114,7 @@ export function graph(events) {
     frame;
   const selected = () => cy.$(":selected").map((x) => x.id());
   function set(doc, focus = [], fit = false) {
+    const custom = new Map((doc.types || []).map((x) => [x.id, x]));
     muted = true;
     cy.batch(() => {
       cy.elements().remove();
@@ -123,7 +124,7 @@ export function graph(events) {
           data: {
             id: n.id,
             caption: n.label,
-            icon: icons[n.type],
+            icon: icons[n.type] || image(custom.get(n.type)?.icon),
             color: n.data.color || colors[n.type],
             pin: n.data.pinned ? "yes" : "no",
             size: n.data.size || 46,
@@ -135,7 +136,7 @@ export function graph(events) {
         ...doc.edges.map((e) => ({
           data: {
             ...e,
-            color: relations[e.relation || "related"],
+            color: custom.get(e.relation)?.color || relations[e.relation || "related"],
             both: e.bidirectional ? "yes" : "no",
           },
           selected: ids.has(e.id),
@@ -220,7 +221,10 @@ export function graph(events) {
       cy.$(":selected").unselect();
       e.target.select();
     } else if (e.target === cy) cy.$(":selected").unselect();
-    events.context(e.originalEvent, e.target === cy ? "blank" : e.target.isNode() ? "node" : "edge");
+    events.context(
+      e.originalEvent,
+      e.target === cy ? "blank" : e.target.isNode() ? "node" : "edge",
+    );
   });
   cy.on("tapstart", "node", (e) => {
     dragSource = e.target.id();

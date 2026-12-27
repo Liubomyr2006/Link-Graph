@@ -1,3 +1,21 @@
+import {
+  definition,
+  kindName,
+  manageTypes,
+  propertyEditor,
+  readProperties,
+  typeOptions,
+} from "./modules/entities.js";
+import { cleanReferences } from "./modules/chronology.js";
+import { createExplorer } from "./modules/explorer.js";
+import {
+  caseAccess,
+  fileURL,
+  passwordInputs,
+  confirmSecret,
+  releaseURLs,
+  saveFile,
+} from "./modules/access.js";
 import { t } from "./i18n.js";
 import {
   $,
@@ -109,6 +127,7 @@ async function save() {
       if (tab === "timeline") inspect();
     })
     .catch((error) => {
+      if (error.status === 423 && view.protected) suspend();
       if (error.status === 409 || error.status === 404) {
         const download = document.createElement("a");
         download.href = URL.createObjectURL(
@@ -116,7 +135,8 @@ async function save() {
         );
         download.download = "recovery-" + view.id + ".json";
         modal(t("pending"), "<p>" + esc(error.message) + "</p>");
-        download.textContent = t("download") + " JSON";
+        download.textContent =
+          t("download") + " JSON" + (view.protected ? " · " + t("clearExport") : "");
         $("#dialog form").append(download);
         setTimeout(() => URL.revokeObjectURL(download.href), 600000);
       }
@@ -147,6 +167,7 @@ function change(kind, fn, draw = true, focus = g.selected()) {
 async function locked(fn) {
   if (busy) return;
   busy = true;
+  $("#modes").inert = $("#explorer").inert = true;
   $("#work").inert = true;
   $("header").inert = true;
   $("#dashboard").inert = true;
@@ -155,14 +176,86 @@ async function locked(fn) {
     await fn();
   } finally {
     busy = false;
+    $("#modes").inert = $("#explorer").inert = false;
     $("#work").inert = false;
     $("header").inert = false;
     $("#dashboard").inert = false;
   }
 }
+const explorer = createExplorer(g, () => doc, change);
+const caseLabel = (c) => (c.protected ? t("protectedCase") + " · " + c.id.slice(0, 8) : c.name);
+let idle,
+  deadline = 0,
+  lastTouch = 0;
+function suspend() {
+  if (!view?.protected || document.body.classList.contains("suspended")) return;
+  clearTimeout(idle);
+  caseAccess.close();
+  document.body.classList.add("suspended");
+  modal(
+    t("unlock") + " · " + view.id.slice(0, 8),
+    passwordInputs(false),
+    async (f) => {
+      const data = await api(url() + "/unlock", "POST", f);
+      caseAccess.adopt(data);
+      document.body.classList.remove("suspended");
+      $("#dialog").oncancel = null;
+      deadline = 0;
+      resetIdle();
+      schedule();
+    },
+    "unlock",
+  );
+  $("#dialog [data-action=close]").remove();
+  $("#dialog").oncancel = (e) => e.preventDefault();
+}
+async function autoLock() {
+  if (!view?.protected || document.body.classList.contains("suspended")) return;
+  if (busy) {
+    idle = setTimeout(autoLock, 500);
+    return;
+  }
+  try {
+    await locked(home);
+  } catch (error) {
+    suspend();
+  }
+}
+function resetIdle(e) {
+  if (!view?.protected || document.body.classList.contains("suspended")) return;
+  const now = Date.now();
+  if (e && deadline && now >= deadline) {
+    autoLock();
+    return;
+  }
+  clearTimeout(idle);
+  deadline = now + 15 * 60 * 1000;
+  idle = setTimeout(autoLock, 15 * 60 * 1000);
+  if (!e) lastTouch = now;
+  if (now - lastTouch > 5 * 60 * 1000) {
+    lastTouch = now;
+    const id = view.id;
+    api(url() + "/touch", "POST").catch((error) => {
+      if (error.status === 423 && view?.id === id) autoLock();
+    });
+  }
+}
+for (const event of ["pointerdown", "keydown", "wheel"])
+  document.addEventListener(event, resetIdle, { passive: true });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && Date.now() >= deadline) autoLock();
+});
+window.addEventListener("pagehide", () => caseAccess.close());
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && view?.protected) location.reload();
+});
 function adopt(data) {
+  caseAccess.adopt(data);
   view = data;
+  resetIdle();
   doc = structuredClone(view.document);
+  doc.types ??= [];
+  doc.events ??= [];
   dirty = false;
   undo = [];
   redo = [];
@@ -183,16 +276,29 @@ function top() {
     settings();
 }
 async function home() {
-  const all = await api("cases");
+  explorer.close();
+  caseAccess.close();
+  clearTimeout(idle);
+  $("#modes").hidden = true;
+  if ($("#dialog").open) $("#dialog").close();
+  g.cy.elements().remove();
+  undo = [];
+  redo = [];
+  for (const id of ["left", "right", "strip", "popup", "empty", "modes"])
+    $("#" + id).replaceChildren();
+  $("#map").getContext("2d").clearRect(0, 0, 320, 192);
+  $("#toast").hidden = true;
+  releaseURLs();
   doc = view = null;
   dirty = false;
   sessionStorage.removeItem("active");
   $("#strip").hidden = true;
   $("#work").hidden = true;
   $("#dashboard").hidden = false;
-  $("#dashboard").innerHTML = dashboard(all);
   top();
   state();
+  const all = await api("cases");
+  $("#dashboard").innerHTML = dashboard(all);
   let seq = 0;
   $("#findCase").oninput = async (e) => {
     const id = ++seq;
@@ -205,6 +311,7 @@ async function home() {
   };
 }
 async function workspace(data) {
+  explorer.close();
   const all = await api("cases");
   adopt(data);
   sessionStorage.active = view.id;
@@ -213,6 +320,18 @@ async function workspace(data) {
   $("#dashboard").hidden = true;
   $("#work").hidden = false;
   top();
+  $("#dashboard").replaceChildren();
+  $("#modes").hidden = false;
+  $("#modes").innerHTML =
+    btn("graphView", "network", "graphView", "active") +
+    btn("chronology", "calendar-days", "chronology") +
+    btn("geoView", "map", "geoView") +
+    '<span class="grow"></span>' +
+    btn("entityTypes", "shapes", "entityTypes") +
+    (view.protected
+      ? btn("deleteCase", "trash", "", "quiet danger", view.id) +
+        btn("lock", "lock-keyhole", "lock")
+      : btn("protect", "lock-keyhole-open", "protect"));
   $("#left").innerHTML = left(view);
   $("#controls").innerHTML = bar();
   $("#zoom").innerHTML = btn("out", "minus") + btn("fit", "focus") + btn("in", "plus");
@@ -228,18 +347,19 @@ async function workspace(data) {
           '">' +
           icon("folder") +
           "<span>" +
-          esc(c.name) +
+          esc(c.id === view.id ? doc.name : caseLabel(c)) +
           "</span></button>",
       )
       .join("") + btn("new", "plus");
   $("#strip .active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   $("#switch").innerHTML = options(
-    all.map((c) => [c.id, c.name]),
+    all.map((c) => [c.id, c.id === view.id ? doc.name : caseLabel(c)]),
     view.id,
   );
   $("#switch").onchange = (e) => {
     const target = e.target.value;
     e.target.value = view.id;
+    e.currentTarget.value = view.id;
     run("open", target);
   };
   $("#lookup").onsubmit = (e) => {
@@ -264,13 +384,21 @@ async function workspace(data) {
   items();
   inspect();
 }
+function refreshTypes() {
+  const prev = $("#type").value;
+  $("#type").innerHTML = options([["", t("all")]]) + typeOptions(doc, types, "node", prev);
+  items();
+}
 function items() {
   const q = $("#filter").value.toLowerCase(),
     type = $("#type").value;
   const matches = doc.nodes.filter(
     (n) =>
       (!type || type === n.type) &&
-      [n.label, n.data.group, n.data.tag, doc.notes[n.id]].join(" ").toLowerCase().includes(q),
+      [n.label, n.data.group, n.data.tag, doc.notes[n.id], ...Object.values(n.properties || {})]
+        .join(" ")
+        .toLowerCase()
+        .includes(q),
   );
   const files = list === "files";
   $("#type").hidden = files;
@@ -279,7 +407,7 @@ function items() {
       .filter((n) => !files || n.data.file_id || n.type === "link")
       .map(
         (n) =>
-          `<button class="entry" data-action="${files && n.data.file_id ? "preview" : "focus"}" data-value="${esc((files && n.data.file_id) || n.id)}"><span style="color:${n.data.color}">${icon(types[n.type])}</span><span>${esc(n.label)}</span>${n.data.pinned ? icon("pin") : ""}</button>`,
+          `<button class="entry" data-action="${files && n.data.file_id ? "preview" : "focus"}" data-value="${esc((files && n.data.file_id) || n.id)}"><span style="color:${n.data.color}">${icon(definition(doc, n.type)?.icon || types[n.type])}</span><span>${esc(n.label)}</span>${n.data.pinned ? icon("pin") : ""}</button>`,
       )
       .join("") || `<p>${t("empty")}</p>`;
   for (const k of ["files", "list"])
@@ -301,7 +429,12 @@ function inspect() {
         change(
           "comment",
           () =>
-            doc.comments.push({ node_id: n?.id || null, label: n?.label || "", text, created: now() }),
+            doc.comments.push({
+              node_id: n?.id || null,
+              label: n?.label || "",
+              text,
+              created: now(),
+            }),
           false,
         );
     };
@@ -361,7 +494,7 @@ function editNode(n) {
   modal(
     t(n ? "edit" : "add"),
     field("label", n?.label, "text", 'required maxlength="5000"') +
-      select("type", Object.keys(types), n?.type) +
+      `<label>${t("type")}<select name="type">${typeOptions(doc, types, "node", n?.type)}</select></label><div class="attributes" id="attrs"></div>` +
       field("source", d.source) +
       area("note", doc.notes[id] || "") +
       `<div class="pair">${field("tag", d.tag)}${field("group", d.group)}${select("status", ["newStatus", "verified", "suspicious", "resolved"], d.status)}${field("confidence", d.confidence, "number", 'min="0" max="100"')}${field("color", d.color || colors.input, "color")}${field("size", d.size || 46, "number", 'min="24" max="110" required')}</div>` +
@@ -377,12 +510,13 @@ function editNode(n) {
           const target = n || { ...make(f.label, f.type), id };
           target.label = f.label.trim();
           target.type = f.type;
+          target.properties = readProperties(doc, f.type, f);
           Object.assign(target.data, {
             tag: f.tag,
             status: f.status,
             group: f.group,
             source: f.source,
-            color: f.color === colors.input && !n ? colors[f.type] : f.color,
+            color: f.color === colors.input && !n ? colors[f.type] || f.color : f.color,
             size: +f.size,
             confidence: f.confidence === "" ? null : +f.confidence,
           });
@@ -398,6 +532,7 @@ function editNode(n) {
       if (!n) g.fit();
     },
   );
+  propertyEditor(doc, n, "type");
 }
 function setLink(v) {
   linking = v;
@@ -412,19 +547,21 @@ function connect(a, b, e) {
     t("link"),
     `<p>${esc(node(a).label)} → ${esc(node(b).label)}</p>` +
       field("label", e?.label) +
-      select("relation", Object.keys(relations), e?.relation) +
+      `<label>${t("relation")}<select name="relation">${typeOptions(doc, relations, "edge", e?.relation)}</select></label><div class="attributes" id="attrs"></div>` +
       `<label class="check"><input type="checkbox" name="both" ${e?.bidirectional ? "checked" : ""}>${t("both")}</label>`,
     (f) =>
       change("link", () => {
         const obj = e || edge(a, b);
         Object.assign(obj, {
-          label: f.label || t(f.relation),
+          label: f.label || kindName(doc, f.relation),
+          properties: readProperties(doc, f.relation, f),
           relation: f.relation,
           bidirectional: !!f.both,
         });
         if (!e) doc.edges.push(obj);
       }),
   );
+  propertyEditor(doc, e, "relation");
 }
 function context(e, kind) {
   const popup = $("#popup");
@@ -469,7 +606,10 @@ async function search(expand = false) {
     for (const item of result.edges) {
       const a = mapping.get(item.source),
         b = mapping.get(item.target);
-      if (a !== b && !doc.edges.some((e) => e.source === a && e.target === b && e.label === item.label))
+      if (
+        a !== b &&
+        !doc.edges.some((e) => e.source === a && e.target === b && e.label === item.label)
+      )
         doc.edges.push(edge(a, b, item.label));
     }
   });
@@ -492,7 +632,8 @@ function fileDialog() {
       await locked(async () => {
         if (files.length) {
           const data = new FormData();
-          for (const file of files) data.append("files", file, file.webkitRelativePath || file.name);
+          for (const file of files)
+            data.append("files", file, file.webkitRelativePath || file.name);
           if (folder.length) data.append("folder", folder[0].webkitRelativePath.split("/")[0]);
           data.append("rev", view.rev);
           data.append("source", f.source);
@@ -516,15 +657,17 @@ function fileDialog() {
     },
   );
 }
-function preview(id) {
+async function preview(id) {
   const f = view.files.find((f) => f.id === id),
-    src = "/api/" + url() + "/files/" + encodeURIComponent(id);
+    path = url() + "/files/" + encodeURIComponent(id);
   if (!f) return;
+  releaseURLs();
+  const src = await fileURL(path + "?preview=true");
   modal(
     f.name,
-    `<div class="proof">${f.mime.startsWith("image/") ? `<img src="${src}?preview=true" alt="">` : f.mime === "application/pdf" ? `<iframe src="${src}?preview=true" title="PDF"></iframe>` : ""}</div>
+    `<div class="proof">${f.mime.startsWith("image/") ? `<img src="${src}" alt="">` : f.mime === "application/pdf" ? `<iframe src="${src}" title="PDF"></iframe>` : ""}</div>
  <small>${date(f.added)} · ${f.size} B</small><code>SHA-256 · ${esc(f.sha)}</code>
- ${btn("verify", "shield-check", "verify", "", f.id)}<a download href="${src}">${icon("download")} ${t("download")}</a>`,
+ ${btn("verify", "shield-check", "verify", "", f.id)}${view.protected ? `<small>${t("clearExport")}</small>` : ""}<a download="${esc(f.name)}" href="${view.protected ? src : "/api/" + path}">${icon("download")} ${t("download")}</a>`,
   );
 }
 function historyStep(back) {
@@ -535,6 +678,7 @@ function historyStep(back) {
   dirty = true;
   action = back ? "undo" : "redo";
   g.set(doc);
+  refreshTypes();
   items();
   inspect();
   schedule();
@@ -564,6 +708,26 @@ function example() {
         [2, 4],
         [1, 3],
       ].map(([i, j, k]) => edge(doc.nodes[i].id, doc.nodes[j].id, "", k));
+      const demo = [
+        ["2026-03-04T08:30", "Studio", "Bonn", 50.735, 7.102, [0, 3], [2], []],
+        ["2026-03-08T11:00", "Mira", "Köln", 50.938, 6.96, [0, 1], [0, 8], []],
+        ["2026-03-11T09:30", "Index", "Dortmund", 51.514, 7.465, [1, 6], [5], []],
+        ["2026-03-19T13:45", "aurora.example", "Hannover", 52.375, 9.732, [2, 6], [1, 6], []],
+        ["2026-04-02T15:10", "Notes", "Hamburg", 53.55, 9.99, [3, 5], [4, 3], [8]],
+        ["2026-04-05T07:15", "hello@aurora.example", "Berlin", 52.52, 13.405, [2, 4], [7, 8], [3]],
+      ];
+      doc.events = demo.map(([at, title, place, lat, lon, nodes, starts, ends]) => ({
+        id: uid(),
+        at,
+        title,
+        place,
+        lat,
+        lon,
+        note: "",
+        nodes: nodes.map((i) => doc.nodes[i].id),
+        starts: starts.map((i) => doc.edges[i].id),
+        ends: ends.map((i) => doc.edges[i].id),
+      }));
     });
     await save();
     g.fit();
@@ -579,17 +743,49 @@ async function run(k, v) {
       top();
       await preferences();
       g.cy.elements().toggleClass("light", document.body.classList.contains("light"));
+      if (explorer.active()) await explorer.show($("#modes .active").dataset.action);
       return;
     }
-    if (k === "open") return await locked(async () => workspace(await api("cases/" + v)));
+    if (k === "open") {
+      if (v === view?.id) return;
+      return await locked(async () => {
+        try {
+          await workspace(await api("cases/" + v));
+        } catch (error) {
+          if (error.status !== 423) throw error;
+          modal(
+            t("unlock") + " · " + v.slice(0, 8),
+            passwordInputs(false),
+            (f) => locked(async () => workspace(await api("cases/" + v + "/unlock", "POST", f))),
+            "unlock",
+          );
+        }
+      });
+    }
     if (k === "example") return await example();
-    if (k === "new")
-      return modal(
+    if (k === "new") {
+      modal(
         t("new"),
-        field("name", "", "text", 'required maxlength="200"') + area("description"),
-        (f) => locked(async () => workspace(await api("cases", "POST", f))),
+        field("name", "", "text", 'required maxlength="200"') +
+          area("description") +
+          `<label class="check"><input type="checkbox" name="secure">${icon("lock-keyhole")}${t("protect")}</label><fieldset hidden disabled id="secrets">${passwordInputs()}</fieldset>`,
+        (f) =>
+          locked(async () =>
+            workspace(
+              await api("cases", "POST", {
+                name: f.name,
+                description: f.description,
+                password: f.secure ? confirmSecret(f) : null,
+              }),
+            ),
+          ),
         "create",
       );
+      $("#dialog input[name=secure]").onchange = (e) => {
+        $("#secrets").hidden = $("#secrets").disabled = !e.target.checked;
+      };
+      return;
+    }
     if (k === "backup")
       return await locked(async () =>
         modal(t("backup"), `<code>${esc((await api("backup", "POST")).path)}</code>`),
@@ -602,6 +798,7 @@ async function run(k, v) {
         "import",
       );
     if (k === "deleteCase") {
+      if (v === view?.id) await save();
       const c = await api("cases/" + v);
       return modal(
         t("deleteCase"),
@@ -614,6 +811,34 @@ async function run(k, v) {
       );
     }
     if (!doc) return;
+    if (k === "protect")
+      return modal(
+        t("protect"),
+        passwordInputs(),
+        (f) =>
+          locked(async () =>
+            workspace(
+              await api(url() + "/protect", "POST", { rev: view.rev, password: confirmSecret(f) }),
+            ),
+          ),
+        "protect",
+      );
+    if (k === "lock") return await locked(home);
+    if (k === "entityTypes") {
+      if (explorer.active()) explorer.close();
+      manageTypes(doc, change, refreshTypes);
+      return;
+    }
+    if (["graphView", "chronology", "geoView"].includes(k)) {
+      setLink(false);
+      if (k === "graphView") {
+        explorer.close();
+        g.fit();
+        return;
+      }
+      return await explorer.show(k);
+    }
+    if (explorer.active() && explorer.handle(k, v)) return;
     if (["inspect", "analysis", "timeline", "comments"].includes(k)) {
       tab = k;
       $("#work").classList.remove("no-right");
@@ -648,15 +873,33 @@ async function run(k, v) {
       return await locked(() => {
         modal(
           t("export"),
-          `<small>${esc(doc.name)} · v${view.rev}</small><div class="pair">${["zip", "json", "png", "pdf", "docx", "html", "csv", "graphml"].map((fmt) => `<a href="/api/${url()}/export/${fmt}?rev=${view.rev}" download>${icon("download")} ${fmt.toUpperCase()}</a>`).join("")}</div><p>${t("importHint")}</p>`,
+          `${view.protected ? `<p class="danger">${t("clearExport")}</p>` : ""}<small>${esc(doc.name)} · v${view.rev}</small><div class="pair">${["zip", "json", "png", "pdf", "docx", "html", "csv", "graphml"].map((fmt) => `<a href="/api/${url()}/export/${fmt}?rev=${view.rev}" download>${icon("download")} ${fmt.toUpperCase()}</a>`).join("")}</div><p>${t("importHint")}</p>`,
         );
+        if (view.protected)
+          for (const link of document.querySelectorAll("#dialog a[download]")) {
+            const path = link.getAttribute("href").slice(5);
+            link.onclick = (e) => {
+              e.preventDefault();
+              saveFile(
+                path,
+                "link-graph-" +
+                  view.id.slice(0, 8) +
+                  "-v" +
+                  view.rev +
+                  "." +
+                  link.textContent.trim().toLowerCase(),
+              ).catch((e) => notify(e.message));
+            };
+          }
       });
     if (k === "restore")
       return modal(
         t(k) + " · v" + v,
         `<p>${t("restoreHint")}</p>`,
         () =>
-          locked(async () => workspace(await api(url() + "/restore/" + v, "POST", { rev: view.rev }))),
+          locked(async () =>
+            workspace(await api(url() + "/restore/" + v, "POST", { rev: view.rev })),
+          ),
         "restore",
       );
     if (k === "add") return editNode();
@@ -690,8 +933,11 @@ async function run(k, v) {
       if (ids.length)
         change("delete", () => {
           doc.nodes = doc.nodes.filter((n) => !ids.includes(n.id));
-          doc.edges = doc.edges.filter((e) => ![e.source, e.target, e.id].some((x) => ids.includes(x)));
+          doc.edges = doc.edges.filter(
+            (e) => ![e.source, e.target, e.id].some((x) => ids.includes(x)),
+          );
           ids.forEach((id) => delete doc.notes[id]);
+          cleanReferences(doc);
         });
     }
     if (k === "search" || k === "expand") return await search(k === "expand");
@@ -712,9 +958,11 @@ async function run(k, v) {
         );
     }
     if (k === "attach") return fileDialog();
-    if (k === "preview") return preview(v);
+    if (k === "preview") return await preview(v);
     if (k === "verify")
-      return notify(t((await api(url() + "/files/" + v + "?verify=true")).valid ? "valid" : "damaged"));
+      return notify(
+        t((await api(url() + "/files/" + v + "?verify=true")).valid ? "valid" : "damaged"),
+      );
     if (k === "undo" || k === "redo") historyStep(k === "undo");
     if (k === "fit") {
       g.fit();
@@ -758,11 +1006,11 @@ async function run(k, v) {
         ids.map((id) => node(id).label).join(k === "path" ? " → " : ", ") || t("empty");
     }
     if (k === "compare") {
-      const all = (await api("cases")).filter((c) => c.id !== view.id);
+      const all = (await api("cases")).filter((c) => c.id !== view.id && !c.protected);
       if (!all.length) return notify(t("empty"));
       return modal(
         t(k),
-        `<select name="other">${options(all.map((c) => [c.id, c.name]))}</select>`,
+        `<select name="other">${options(all.map((c) => [c.id, c.id === view.id ? doc.name : caseLabel(c)]))}</select>`,
         async (f) => {
           const other = (await api("cases/" + f.other)).document;
           modal(
@@ -802,8 +1050,21 @@ document.addEventListener("change", async (e) => {
   }
 });
 document.addEventListener("keydown", (e) => {
-  if (!doc || busy || $("#dialog").open || e.target.closest("input,textarea,select,[contenteditable]"))
+  if (
+    !doc ||
+    busy ||
+    $("#dialog").open ||
+    e.target.closest("input,textarea,select,[contenteditable]")
+  )
     return;
+  if (explorer.active()) {
+    if (e.key === "Escape") explorer.close();
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      run("save");
+    }
+    return;
+  }
   if (e.key === "Escape") {
     setLink(false);
     g.highlight([]);
@@ -833,7 +1094,10 @@ for (const [id, key] of [
     if (!el.hasPointerCapture(e.pointerId)) return;
     const width =
       Math.round(
-        Math.max(222, Math.min(innerWidth * 0.36, key === "l" ? e.clientX : innerWidth - e.clientX)),
+        Math.max(
+          222,
+          Math.min(innerWidth * 0.36, key === "l" ? e.clientX : innerWidth - e.clientX),
+        ),
       ) + "px";
     document.documentElement.style.setProperty("--" + key, width);
     localStorage[key] = width;
@@ -855,7 +1119,8 @@ async function init() {
     return;
   }
   for (const side of ["l", "r"])
-    if (localStorage[side]) document.documentElement.style.setProperty("--" + side, localStorage[side]);
+    if (localStorage[side])
+      document.documentElement.style.setProperty("--" + side, localStorage[side]);
   theme();
   if (sessionStorage.active) {
     try {
