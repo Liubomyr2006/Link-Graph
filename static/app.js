@@ -1,3 +1,15 @@
+import { profiles } from "./modules/profiles.js";
+import { hypotheses } from "./modules/hypotheses.js";
+import { insights } from "./modules/insights.js";
+import {
+  changePassword,
+  importCase,
+  backups,
+  backupSecure,
+  unpack,
+  exportsMenu,
+  screenLock,
+} from "./modules/secure-ui.js";
 import {
   definition,
   kindName,
@@ -6,7 +18,7 @@ import {
   readProperties,
   typeOptions,
 } from "./modules/entities.js";
-import { cleanReferences } from "./modules/chronology.js";
+import { cleanReferences, ordered } from "./modules/chronology.js";
 import { createExplorer } from "./modules/explorer.js";
 import {
   caseAccess,
@@ -14,7 +26,6 @@ import {
   passwordInputs,
   confirmSecret,
   releaseURLs,
-  saveFile,
 } from "./modules/access.js";
 import { t } from "./i18n.js";
 import {
@@ -254,6 +265,7 @@ function adopt(data) {
   view = data;
   resetIdle();
   doc = structuredClone(view.document);
+  doc.hypotheses ??= [];
   doc.types ??= [];
   doc.events ??= [];
   dirty = false;
@@ -326,10 +338,14 @@ async function workspace(data) {
     btn("graphView", "network", "graphView", "active") +
     btn("chronology", "calendar-days", "chronology") +
     btn("geoView", "map", "geoView") +
+    btn("profiles", "user", "profiles") +
+    btn("hypotheses", "search", "hypotheses") +
+    btn("insights", "chart-column", "analysis") +
     '<span class="grow"></span>' +
     btn("entityTypes", "shapes", "entityTypes") +
     (view.protected
-      ? btn("deleteCase", "trash", "", "quiet danger", view.id) +
+      ? btn("changePassword", "shield-check", "changePassword", "quiet") +
+        btn("deleteCase", "trash", "", "quiet danger", view.id) +
         btn("lock", "lock-keyhole", "lock")
       : btn("protect", "lock-keyhole-open", "protect"));
   $("#left").innerHTML = left(view);
@@ -395,7 +411,16 @@ function items() {
   const matches = doc.nodes.filter(
     (n) =>
       (!type || type === n.type) &&
-      [n.label, n.data.group, n.data.tag, doc.notes[n.id], ...Object.values(n.properties || {})]
+      [
+        n.label,
+        n.profile?.full_name,
+        ...(n.profile?.aliases || []),
+        ...(n.profile?.contacts || []),
+        n.data.group,
+        n.data.tag,
+        doc.notes[n.id],
+        ...Object.values(n.properties || {}),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(q),
@@ -728,6 +753,45 @@ function example() {
         starts: starts.map((i) => doc.edges[i].id),
         ends: ends.map((i) => doc.edges[i].id),
       }));
+      doc.nodes[1].profile = {
+        full_name: "Mira Novak",
+        aliases: ["mira.index"],
+        contacts: ["mira@aurora.example"],
+        photo: "",
+        organizations: [],
+        organization_ids: [doc.nodes[3].id],
+        places: ["Köln"],
+        documents: [doc.nodes[5].id],
+        sources: ["https://aurora.example/team"],
+      };
+      doc.hypotheses = [
+        {
+          id: uid(),
+          title: t("demoClaim"),
+          status: "open",
+          note: "",
+          facts: [
+            {
+              text: "Mira → Index",
+              verdict: "supports",
+              node_id: doc.nodes[6].id,
+              event_id: doc.events[2].id,
+            },
+            {
+              text: "Mira → Studio",
+              verdict: "contradicts",
+              node_id: doc.nodes[3].id,
+              event_id: doc.events[4].id,
+            },
+            {
+              text: "hello@aurora.example",
+              verdict: "pending",
+              node_id: doc.nodes[4].id,
+              event_id: doc.events[5].id,
+            },
+          ],
+        },
+      ];
     });
     await save();
     g.fit();
@@ -786,17 +850,15 @@ async function run(k, v) {
       };
       return;
     }
-    if (k === "backup")
+    if (k === "backup") return backups();
+    if (k === "backupSecure") return backupSecure();
+    if (k === "backupUnpack") return unpack();
+    if (k === "backupLocal")
       return await locked(async () =>
         modal(t("backup"), `<code>${esc((await api("backup", "POST")).path)}</code>`),
       );
     if (k === "import")
-      return modal(
-        t(k),
-        `<p>${t("importHint")}</p><input type="file" name="file" required accept=".json,.zip">`,
-        (_, form) => locked(async () => workspace(await api("import", "POST", new FormData(form)))),
-        "import",
-      );
+      return importCase((data) => locked(async () => workspace(await api("import", "POST", data))));
     if (k === "deleteCase") {
       if (v === view?.id) await save();
       const c = await api("cases/" + v);
@@ -811,6 +873,20 @@ async function run(k, v) {
       );
     }
     if (!doc) return;
+    if (k === "changePassword")
+      return changePassword((data) =>
+        locked(async () =>
+          workspace(await api(url() + "/password", "POST", { ...data, rev: view.rev })),
+        ),
+      );
+    if (["profiles", "profileCard", "hypotheses", "insights"].includes(k)) {
+      explorer.stop();
+      if (k === "insights") return insights(doc, g, explorer.moment(), selected());
+      if (k === "hypotheses") return hypotheses(doc, change);
+      return profiles(doc, change, node(v) || current(), (id) =>
+        explorer.show("chronology", ordered(doc).findIndex((e) => e.id === id) + 1),
+      );
+    }
     if (k === "protect")
       return modal(
         t("protect"),
@@ -869,29 +945,7 @@ async function run(k, v) {
         },
       );
     if (k === "save") return await save();
-    if (k === "export")
-      return await locked(() => {
-        modal(
-          t("export"),
-          `${view.protected ? `<p class="danger">${t("clearExport")}</p>` : ""}<small>${esc(doc.name)} · v${view.rev}</small><div class="pair">${["zip", "json", "png", "pdf", "docx", "html", "csv", "graphml"].map((fmt) => `<a href="/api/${url()}/export/${fmt}?rev=${view.rev}" download>${icon("download")} ${fmt.toUpperCase()}</a>`).join("")}</div><p>${t("importHint")}</p>`,
-        );
-        if (view.protected)
-          for (const link of document.querySelectorAll("#dialog a[download]")) {
-            const path = link.getAttribute("href").slice(5);
-            link.onclick = (e) => {
-              e.preventDefault();
-              saveFile(
-                path,
-                "link-graph-" +
-                  view.id.slice(0, 8) +
-                  "-v" +
-                  view.rev +
-                  "." +
-                  link.textContent.trim().toLowerCase(),
-              ).catch((e) => notify(e.message));
-            };
-          }
-      });
+    if (k === "export") return await locked(() => exportsMenu(view, doc));
     if (k === "restore")
       return modal(
         t(k) + " · v" + v,
@@ -1038,9 +1092,11 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("change", async (e) => {
   if (e.target.id === "lang") {
+    const language = e.target.value;
     try {
+      while (busy) await new Promise((resolve) => setTimeout(resolve, 30));
       await locked(async () => {
-        localStorage.language = e.target.value;
+        localStorage.language = language;
         await preferences();
         location.reload();
       });
@@ -1049,9 +1105,36 @@ document.addEventListener("change", async (e) => {
     }
   }
 });
+document.addEventListener(
+  "keydown",
+  (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.code !== "KeyL") return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if ($("#screen").open || document.body.classList.contains("suspended")) return;
+    document.body.classList.add("locking");
+    const hide = () => {
+      if (busy || saving) {
+        setTimeout(hide, 60);
+        return;
+      }
+      document.body.classList.remove("locking");
+      explorer.stop();
+      clearTimeout(timer);
+      if (view?.protected) suspend();
+      else {
+        screenLock();
+        schedule();
+      }
+    };
+    hide();
+  },
+  true,
+);
 document.addEventListener("keydown", (e) => {
   if (
     !doc ||
+    $("#screen").open ||
     busy ||
     $("#dialog").open ||
     e.target.closest("input,textarea,select,[contenteditable]")

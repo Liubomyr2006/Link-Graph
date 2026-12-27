@@ -125,7 +125,44 @@ class Event(Model):
         return self
 
 
+Lines = Annotated[
+    list[Annotated[str, StringConstraints(max_length=1000)]], Field(max_length=200)
+]
+
+
+class Profile(Model):
+    full_name: str = Field(default="", max_length=300)
+    aliases: Lines = Field(default_factory=list)
+    contacts: Lines = Field(default_factory=list)
+    organizations: Lines = Field(default_factory=list)
+    places: Lines = Field(default_factory=list)
+    sources: Lines = Field(default_factory=list)
+    organization_ids: list[Key] = Field(default_factory=list, max_length=200)
+    documents: list[Key] = Field(default_factory=list, max_length=500)
+    photo: str = Field(
+        default="",
+        max_length=150000,
+        pattern=r"^(data:image/jpeg;base64,[a-zA-Z0-9+/]+={0,2})?$",
+    )
+
+
+class Fact(Model):
+    text: str = Field(default="", max_length=2000)
+    verdict: Literal["supports", "contradicts", "pending"]
+    node_id: Key | None = None
+    event_id: Key | None = None
+
+
+class Hypothesis(Model):
+    id: Key
+    title: Title
+    status: Literal["open", "confirmed", "rejected", "paused"] = "open"
+    note: str = ""
+    facts: list[Fact] = Field(default_factory=list, max_length=1000)
+
+
 class Node(Model):
+    profile: Profile | None = None
     id: Key
     type: Kind | CustomKey
     properties: dict[Property, str] = Field(default_factory=dict, max_length=24)
@@ -182,6 +219,7 @@ class Comment(Model):
 
 
 class Document(Graph):
+    hypotheses: list[Hypothesis] = Field(default_factory=list, max_length=1000)
     name: Title
     description: str = ""
     conclusions: str = ""
@@ -211,6 +249,25 @@ class Document(Graph):
                     raise ValueError("Unknown property")
         nodes = {n.id for n in self.nodes}
         edges = {e.id for e in self.edges}
+        events = {e.id for e in self.events}
+        if len({h.id for h in self.hypotheses}) != len(self.hypotheses):
+            raise ValueError("Duplicate hypothesis")
+        for h in self.hypotheses:
+            for fact in h.facts:
+                if not (fact.text.strip() or fact.node_id or fact.event_id):
+                    raise ValueError("Empty fact")
+                if (
+                    fact.node_id
+                    and fact.node_id not in nodes
+                    or fact.event_id
+                    and fact.event_id not in events
+                ):
+                    raise ValueError("Invalid evidence reference")
+        for node in self.nodes:
+            if node.profile:
+                refs = node.profile.organization_ids + node.profile.documents
+                if node.id in refs or not set(refs) <= nodes:
+                    raise ValueError("Invalid profile link")
         for e in self.events:
             if not set(e.nodes) <= nodes or not set(e.starts + e.ends) <= edges:
                 raise ValueError("Unknown event target")
@@ -245,6 +302,10 @@ class Unlock(Model):
 
 class Protect(Unlock):
     rev: int = Field(ge=1)
+
+
+class ChangePassword(Protect):
+    current_password: Password
 
 
 class NewCase(Model):

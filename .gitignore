@@ -18,3 +18,5 @@ dist/
 *.db-*
 node_modules/
 .buildenv/
+*.lgcase
+*.lgbackup

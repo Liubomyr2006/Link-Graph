@@ -106,7 +106,7 @@ export function panel(doc, tab, selection, view) {
     return (
       tabs +
       `<div class="row">${doc.nodes.length} ${t("nodes")} · ${doc.edges.length} ${t("edges")}</div>
- <p>${t("undirected")}</p>
+ ${btn("insights", "chart-column", "advanced", "primary")}<p>${t("undirected")}</p>
  <select id="from">${options(nodes, selection[0])}</select><select id="to">${options(nodes, selection[1] || nodes[1]?.[0])}</select>
  ${btn("path", "waypoints", "path")}${btn("common", "git-fork", "common")}<div id="result"></div>
  <h3>${t("degree")}</h3>${a.rank.slice(0, 6).map(row).join("")}
@@ -133,6 +133,7 @@ export function panel(doc, tab, selection, view) {
   return (
     tabs +
     `<span class="nodeIcon" style="background:${d.color}">${icon(definition(doc, n.type)?.icon || types[n.type], "white")}</span><h2>${esc(n.label)}</h2>
+ ${btn("profileCard", "user", "profileCard", "", n.id)}
  <small>${esc(kindName(doc, n.type))} · ${esc(t(d.status) || "")} ${d.confidence != null ? d.confidence + "%" : ""}</small>
  <div class="row">${btn("edit", "pencil", "edit")}${btn("pin", d.pinned ? "pin-off" : "pin", d.pinned ? "unpin" : "pin")}</div>
  ${d.group || d.tag ? `<div>${esc(d.group)} ${esc(d.tag)}</div>` : ""}<p>${esc(doc.notes[n.id])}</p>${properties(doc, n, n.type)}

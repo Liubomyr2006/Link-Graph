@@ -16,6 +16,10 @@ A row in `protection` identifies an encrypted case. Version 1 derives a 256-bit 
 
 The client keeps a per-case session token in memory and sends it in a request header. The server holds keys in process memory until lock, expiry or shutdown. The client locks after 15 idle minutes. Active clients refresh the 30-minute server timeout. Database backups copy the stored representation. Decrypted exports and copies made before conversion require separate protection. See [Privacy](../PRIVACY.md).
 
+Password rotation checks the old password and revision, re-encrypts all current and historical records with a fresh salt and invalidates prior sessions. The transaction rolls back on any authentication or integrity error.
+
+`backend.archives` wraps either a case ZIP or a complete SQLite snapshot. Version 1 uses a format marker, 16-byte random salt, 12-byte random nonce and AES-GCM ciphertext with tag. The marker is authenticated as hex text. Key derivation uses the case encryption parameters. Import verifies the archive before writing anything. A .lgcase copy is encrypted on creation. A .lgbackup download preserves all per-case protection under an additional password. The 256 MiB limit applies before encryption and to extracted case contents.
+
 ## UI
 
 `static/app.js` coordinates the current document, snapshots, delayed saves and navigation. Undo and redo retain up to 50 local changes. The controller waits for pending saves before opening another case and rejects stale lookup results. Programmatic graph redraws do not save. Positions are copied back on drag and layout changes.
@@ -25,6 +29,8 @@ The client keeps a per-case session token in memory and sends it in a request he
 `backend.reports` reads one case snapshot for each export. `backend.evidence` verifies checksums on ZIP import and export. `backend.providers` contains the external lookup functions. The static client has no third-party network dependencies.
 
 `explorer.js` displays a read-only Cytoscape view or an offline Leaflet map using one shared event cursor. `chronology.js` computes active connections from starts and ends, and unwraps longitude near the date line. `atlas.js` uses [local country polygons and city data](../static/atlas/LICENSES.txt). `entities.js` builds controls for case-specific node and connection types.
+
+`network.js` uses the timeline’s active edges. It ranks the undirected graph with PageRank, estimates communities with the local moving phase of Louvain and finds articulation points and an independent cycle basis with an iterative DFS. Parallel connections count as one adjacency. Simple paths use a depth bound, reverse distances for pruning and a resumable generator. Only path search optionally respects direction. Results are hypotheses about graph structure and do not establish factual affiliations.
 
 ## Limits
 

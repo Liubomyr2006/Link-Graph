@@ -103,7 +103,7 @@ def archive(store, cid, rev, fp):
             z.writestr("evidence/" + f["id"], content)
 
 
-def read_import(store, payload):
+def read_import(store, payload, password=None):
     try:
         files = []
         if payload.startswith(b"PK"):
@@ -140,7 +140,7 @@ def read_import(store, payload):
             doc = Document.model_validate(doc).model_dump()
             for node in doc["nodes"]:
                 node["data"]["file_id"] = None
-        return store.create(doc, action="import", files=files)
+        return store.create(doc, action="import", files=files, password=password)
     except (
         ValueError,
         TypeError,

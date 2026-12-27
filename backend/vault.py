@@ -43,10 +43,10 @@ class Vault:
         self._timer = None
         self._lock = threading.Lock()
 
-    def remember(self, cid, key):
+    def remember(self, cid, key, salt):
         token = secrets.token_urlsafe(32)
         with self._lock:
-            self._keys[token] = (cid, key, time.monotonic() + TTL)
+            self._keys[token] = (cid, key, time.monotonic() + TTL, salt)
             if not self._timer:
                 self._schedule()
         session.set(token)
@@ -65,22 +65,32 @@ class Vault:
             if self._keys:
                 self._schedule()
 
-    def forget(self, cid, all_sessions=False):
+    def forget(self, cid, all_sessions=False, keep=None):
         with self._lock:
-            for token, (owner, _, _) in list(self._keys.items()):
-                if owner == cid and (all_sessions or token == session.get()):
+            for token, (owner, _, _, _) in list(self._keys.items()):
+                if (
+                    token != keep
+                    and owner == cid
+                    and (all_sessions or token == session.get())
+                ):
                     del self._keys[token]
 
     def key(self, db, cid):
-        if not db.execute("SELECT 1 FROM protection WHERE cid=?", (cid,)).fetchone():
+        row = db.execute("SELECT salt FROM protection WHERE cid=?", (cid,)).fetchone()
+        if not row:
             return None
         with self._lock:
             token = session.get()
             record = self._keys.get(token)
             now = time.monotonic()
-            if not record or record[0] != cid or record[2] <= now:
+            if (
+                not record
+                or record[0] != cid
+                or record[2] <= now
+                or record[3] != row[0]
+            ):
                 raise HTTPException(423, "locked")
-            self._keys[token] = (cid, record[1], now + TTL)
+            self._keys[token] = (cid, record[1], now + TTL, row[0])
             return record[1]
 
     def enable(self, db, cid, password):
@@ -88,9 +98,9 @@ class Vault:
         key = derive(password, salt)
         check = seal(key, f"{cid}/check", b"LinkGraph")
         db.execute("INSERT INTO protection VALUES(?,1,?,?)", (cid, salt, check))
-        return key, self.remember(cid, key)
+        return key, self.remember(cid, key, salt)
 
-    def unlock(self, db, cid, password):
+    def verify(self, db, cid, password):
         row = db.execute("SELECT * FROM protection WHERE cid=?", (cid,)).fetchone()
         if not row or row["version"] != 1:
             raise HTTPException(404, "case")
@@ -99,4 +109,8 @@ class Vault:
             unseal(key, f"{cid}/check", row["verifier"])
         except HTTPException:
             raise HTTPException(403, "password") from None
-        return self.remember(cid, key)
+        return key, row["salt"]
+
+    def unlock(self, db, cid, password):
+        key, salt = self.verify(db, cid, password)
+        return self.remember(cid, key, salt)

@@ -78,3 +78,78 @@ test("removing graph elements preserves the event and drops dangling references"
   cleanReferences({ events: [event], nodes: [{ id: "ok" }], edges: [{ id: "y" }] });
   assert.deepEqual(event, { nodes: ["ok"], starts: [], ends: ["y"] });
 });
+
+import { adjacency, metrics, paths, snapshot } from "../static/modules/network.js";
+
+function fixture(pairs) {
+  return {
+    nodes: [...new Set(pairs.join(""))].map((id) => ({ id })),
+    edges: pairs.map((id) => ({ id, source: id[0], target: id[1] })),
+  };
+}
+
+test("two triangles have separate communities, two cut vertices and two independent cycles", () => {
+  const graph = fixture(["ab", "bc", "ca", "cd", "de", "ef", "fd"]);
+  const stats = metrics(graph);
+  assert.deepEqual([...stats.cuts].sort(), ["c", "d"]);
+  assert.deepEqual(stats.groups.map((g) => g.sort().join("")).sort(), ["abc", "def"]);
+  assert.equal(stats.cycles, 2);
+  assert.equal(stats.cycle(0)[0], stats.cycle(0).at(-1));
+  assert.deepEqual(
+    stats.rank
+      .slice(0, 2)
+      .map(([id]) => id)
+      .sort(),
+    ["c", "d"],
+  );
+  assert.deepEqual(
+    stats.connectors.map((x) => x.external),
+    [1, 1],
+  );
+  assert.equal(metrics(fixture(["ab", "ac", "ad"])).cuts.has("a"), true);
+  assert.equal(metrics(fixture([])).cycles, 0);
+});
+
+test("paths are simple, bounded by edge count and optionally directional", () => {
+  const graph = fixture(["ab", "bc", "ac", "bd", "cd"]);
+  const all = (depth) =>
+    [...paths(adjacency(graph), "a", "d", depth)].map((route) => route.join("")).sort();
+  assert.deepEqual(all(1), []);
+  assert.deepEqual(all(2), ["abd", "acd"]);
+  assert.deepEqual(all(3), ["abcd", "abd", "acbd", "acd"]);
+  assert.deepEqual([...paths(adjacency(graph, true), "d", "a", 4)], []);
+  graph.edges[0].bidirectional = true;
+  assert.deepEqual([...paths(adjacency(graph, true), "b", "a", 1)], [["b", "a"]]);
+});
+
+test("only links active at the chosen UTC minute affect the analysis", () => {
+  const graph = fixture(["ab", "bc", "ca"]);
+  graph.events = [
+    { at: "2026-03-04T10:00", starts: ["ca"], ends: [] },
+    { at: "2026-03-05T10:05", starts: [], ends: ["ca"] },
+  ];
+  const count = (at) => metrics(snapshot(graph, at)).cycles;
+  assert.deepEqual(
+    [count("2026-03-04T09:59"), count("2026-03-04T10:00"), count("2026-03-05T10:05"), count("")],
+    [0, 1, 0, 1],
+  );
+});
+
+test("same-minute steps and dated snapshots use the same event rules", () => {
+  const graph = fixture(["ab", "bc"]);
+  const at = "2026-05-01T13:00";
+  graph.events = [
+    { at, starts: ["ab"], ends: [] },
+    { at, starts: ["bc"], ends: [] },
+  ];
+  assert.equal(snapshot(graph, "", 0).edges.length, 0);
+  assert.equal(snapshot(graph, at, 1).edges.length, 1);
+  assert.equal(snapshot(graph, at).edges.length, 2);
+});
+test("removing a referenced event keeps the evidence for manual review", () => {
+  const fact = { text: "Photograph", node_id: "n", event_id: "gone", verdict: "supports" };
+  const node = { id: "n", profile: { organization_ids: ["gone"], documents: [] } };
+  cleanReferences({ nodes: [node], edges: [], events: [], hypotheses: [{ facts: [fact] }] });
+  assert.deepEqual(node.profile.organization_ids, []);
+  assert.deepEqual(fact, { text: "Photograph", node_id: "n", event_id: null, verdict: "pending" });
+});

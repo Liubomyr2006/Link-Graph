@@ -270,20 +270,40 @@ class Store:
     def legacy_id(path):
         return "path:" + hashlib.sha256(path.encode()).hexdigest() if path else None
 
-    def protect(self, cid, rev, password):
+    def protect(self, cid, rev, password, current_password=None):
         with self.db(True) as db:
             row = self.row(db, cid, rev)
-            if self.vault.key(db, cid):
+            old = self.vault.key(db, cid)
+            if current_password is not None:
+                if not old:
+                    raise HTTPException(422, "invalid")
+                self.vault.verify(db, cid, current_password)
+                if current_password == password:
+                    raise HTTPException(422, "invalid")
+                db.execute("DELETE FROM protection WHERE cid=?", (cid,))
+            elif old:
                 raise HTTPException(409, "protected")
             key, token = self.vault.enable(db, cid, password)
             try:
-                current = seal(key, f"{cid}/current/{rev}", row["body"].encode())
+                current = seal(
+                    key,
+                    f"{cid}/current/{rev}",
+                    row["body"] if old else row["body"].encode(),
+                )
                 db.execute(
                     "UPDATE cases SET body=?,legacy=? WHERE id=?",
-                    (current, self.legacy_id(row["legacy"]), cid),
+                    (
+                        current,
+                        row["legacy"] if old else self.legacy_id(row["legacy"]),
+                        cid,
+                    ),
                 )
                 for h in db.execute("SELECT rev,body FROM history WHERE cid=?", (cid,)):
-                    data = seal(key, f"{cid}/history/{h['rev']}", h["body"].encode())
+                    purpose = f"{cid}/history/{h['rev']}"
+                    plain = (
+                        unseal(old, purpose, h["body"]) if old else h["body"].encode()
+                    )
+                    data = seal(key, purpose, plain)
                     db.execute(
                         "UPDATE history SET body=? WHERE cid=? AND rev=?",
                         (data, cid, h["rev"]),
@@ -295,6 +315,8 @@ class Store:
                             "SELECT * FROM files WHERE cid=? AND id=?", (cid, fid)
                         ).fetchone()
                     )
+                    if old:
+                        f = self.file_record(old, cid, f)
                     if hashlib.sha256(f["content"]).hexdigest() != f["sha"]:
                         raise HTTPException(409, "integrity")
                     meta, content = self.encrypt_file(key, cid, f, f["content"])
@@ -302,10 +324,13 @@ class Store:
                         "UPDATE files SET name=?,mime='',sha='',added='',content=? WHERE cid=? AND id=?",
                         (meta, content, cid, fid),
                     )
-                return dict(self.view(db, cid), session=token)
+                result = dict(self.view(db, cid), session=token)
             except Exception:
                 self.vault.forget(cid)
                 raise
+
+        self.vault.forget(cid, all_sessions=True, keep=token)
+        return result
 
     def unlock(self, cid, password):
         with self.db() as db:

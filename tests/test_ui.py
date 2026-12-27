@@ -271,3 +271,148 @@ def test_events_map_types_and_case_lock(tmp_path):
         assert app.state.store.listing()[0]["rev"] == 2
         assert not errors, errors
         browser.close()
+
+
+def test_investigation_workflow(tmp_path):
+    import io
+
+    from PIL import Image
+
+    playwright = pytest.importorskip("playwright.sync_api")
+    from app import create_app
+    from desktop import local_server
+
+    app = create_app(tmp_path)
+    errors = []
+    with local_server(app) as url, playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("BROWSER_BIN"))
+        page = browser.new_page(viewport={"width": 1366, "height": 810})
+        page.set_default_timeout(10000)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+
+        def click(action):
+            page.locator(f'[data-action="{action}"]:visible').first.click()
+
+        def fill(key, value):
+            page.fill(f'#dialog [name="{key}"]', value)
+
+        def submit():
+            page.click("#dialog button[type=submit]")
+            page.wait_for_selector("#dialog", state="hidden")
+
+        password = "demo test passphrase"
+
+        def secret(value):
+            fill("password", value)
+            fill("confirmPassword", value)
+
+        click("example")
+        page.wait_for_selector("#work:not([inert]):visible")
+        cid = app.state.store.listing()[0]["id"]
+        click("profiles")
+        page.click("#profileEdit")
+        fill("full_name", "Mira Example")
+        fill("aliases", "Mira\nEm")
+        fill("contacts", "contact@example.com")
+        buf = io.BytesIO()
+        Image.new("RGB", (24, 32), "navy").save(buf, "PNG")
+        page.set_input_files(
+            "#photoFile",
+            {"name": "example.png", "mimeType": "image/png", "buffer": buf.getvalue()},
+        )
+        page.wait_for_selector("#portrait img")
+        page.click("#dialog button[type=submit]")
+        page.get_by_text("Mira Example", exact=True).first.wait_for()
+        assert "contact@example.com" in page.inner_text("#profileBody")
+        page.locator("[data-moment]").first.click()
+        assert page.input_value("#position") == "2"
+        click("insights")
+        assert page.input_value("#asOf") == "2026-03-08"
+        assert page.input_value("#asTime") == "11:00"
+        assert "3" in page.inner_text("#networkCount")
+        page.click("#wholeCase")
+        page.click('[data-stat="cycles"]')
+        assert page.locator("#statRows button").count() == 3
+        page.click('[data-stat="routes"]')
+        page.fill("#depth", "1")
+        page.click("#runPaths")
+        assert page.locator("#statRows button").count() == 1
+        click("close")
+        click("graphView")
+        click("hypotheses")
+        page.click("#addTheory")
+        fill("statement", "Test hypothesis")
+        page.select_option("[name=decision]", "confirmed")
+        page.click("#addFact")
+        fill("factText", "Document 1")
+        page.select_option("[name=verdict]", "contradicts")
+        page.select_option("[name=evidenceEvent]", index=1)
+        page.select_option("[name=evidenceNode]", index=1)
+        page.click("#dialog button[type=submit]")
+        page.wait_for_selector(".theory .confirmed")
+        assert (
+            page.locator(".theory").nth(1).locator(".contradicts b").inner_text() == "1"
+        )
+        click("close")
+        click("save")
+        page.wait_for_selector("#state:not(.unsaved)", state="attached")
+        doc = app.state.store.get(cid)["document"]
+        assert doc["nodes"][1]["profile"]["organization_ids"]
+        assert (
+            len(doc["hypotheses"]) == 2
+            and doc["hypotheses"][1]["status"] == "confirmed"
+        )
+        page.reload()
+        click("profiles")
+        page.wait_for_selector("#profileBody img")
+        click("close")
+        click("protect")
+        secret(password)
+        submit()
+        click("changePassword")
+        fill("current_password", password)
+        secret(password + "2")
+        submit()
+        page.keyboard.press("Control+l")
+        page.wait_for_selector("body.suspended")
+        fill("password", password + "2")
+        submit()
+        click("export")
+        page.check("#redact")
+        assert page.locator("#formats a").count() == 6
+        with page.expect_download() as downloaded:
+            page.locator("#formats a", has_text="HTML").click()
+        assert b"Mira Example" not in downloaded.value.path().read_bytes()
+        page.click("#encryptedExport")
+        secret(password + "3")
+        with page.expect_download() as downloaded:
+            submit()
+        archive = tmp_path / "case.lgcase"
+        downloaded.value.save_as(archive)
+        assert archive.read_bytes().startswith(b"LGCASE")
+        click("lock")
+        click("import")
+        page.set_input_files("#dialog [name=file]", archive)
+        fill("password", password + "3")
+        submit()
+        click("profiles")
+        page.get_by_text("Mira Example", exact=True).first.wait_for()
+        click("close")
+        click("lock")
+        click("backup")
+        click("backupSecure")
+        secret(password + "4")
+        with page.expect_download() as downloaded:
+            submit()
+        assert downloaded.value.path().read_bytes().startswith(b"LGBACKUP")
+        page.keyboard.press("Control+l")
+        page.fill("#screen [name=password]", password)
+        page.fill("#screen [name=confirmPassword]", password)
+        page.click("#screen button[type=submit]")
+        page.wait_for_selector("#screen [name=confirmPassword]", state="detached")
+        page.fill("#screen [name=password]", password)
+        page.click("#screen button[type=submit]")
+        page.wait_for_selector("#screen", state="hidden")
+        assert not errors, errors
+        browser.close()

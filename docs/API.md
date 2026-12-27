@@ -1,10 +1,10 @@
-# Link Graph API 2.4
+# Link Graph API 0.3.0
 
 Start with `python -m uvicorn app:app --host 127.0.0.1`. See `/docs` and `/openapi.json` for model schemas. The Windows application selects a free loopback port. Use the same origin. There are no user accounts.
 
 ## Case lifecycle
 
-Create a case with `POST /api/cases` and a JSON object such as `{"name":"Review","description":"December"}`. The response includes `id`, `rev`, `created`, `updated`, `document`, `files`, `protected` and `timeline`. The document contains `name`, `description`, `conclusions`, `nodes`, `edges`, `notes`, `comments`, `events` and `types`. Use the returned document as the starting point for the next update.
+Create a case with `POST /api/cases` and a JSON object such as `{"name":"Review","description":"December"}`. The response includes `id`, `rev`, `created`, `updated`, `document`, `files`, `protected` and `timeline`. The document contains `name`, `description`, `conclusions`, `nodes`, `edges`, `notes`, `comments`, `events`, `types` and `hypotheses`. Use the returned document as the starting point for the next update.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -20,13 +20,21 @@ Create a case with `POST /api/cases` and a JSON object such as `{"name":"Review"
 | POST | `/api/cases/{id}/files` | Multipart `rev`, repeated `files`, optional repeated `targets` node IDs, `source` and `folder` |
 | GET | `/api/cases/{id}/files/{fid}` | Download, or use `?preview=true` for images/PDF or `?verify=true` for integrity |
 | GET | `/api/cases/{id}/export/{fmt}?rev=3` | Export zip, json, png, pdf, docx, html, csv or graphml |
-| POST | `/api/import` | Multipart `file` containing graph JSON or a v2 ZIP. Creates a new case |
+| POST | `/api/import` | Multipart `file` with JSON, ZIP or .lgcase. Include `password` for .lgcase |
+| POST | `/api/cases/{id}/password` | Rotate with `rev`, `current_password`, `password`. Replace the current session with the returned one |
+| POST | `/api/cases/{id}/export/lgcase` | Send `rev` and the archive `password` to download an encrypted snapshot |
+| POST | `/api/backup/encrypted` | Send `password` for a .lgbackup snapshot of the entire database |
+| POST | `/api/backup/unpack` | Multipart `file` and `password` return the SQLite snapshot without replacing the live database |
 | POST | `/api/backup` | Create a full SQLite backup and return its local path |
 | GET, PUT | `/api/settings` | Read or replace interface preferences |
 
 ### Protected cases
 
-Set `password` (10 to 512 characters) on creation or call `protect` on an existing case. Creation with a password, protection and unlock return a `session` in the response. Send this value in `X-Case-Session` on subsequent requests for that case, including files, exports, touch and lock. Do not persist the token or put it in a URL. An incorrect password returns 403. Missing or expired sessions return 423. Case listings omit protected names, descriptions and counts. Database backup retains encryption. Exports are plaintext.
+Set `password` (10 to 512 characters) on creation or call `protect` on an existing case. Creation with a password, protection and unlock return a `session` in the response. Send this value in `X-Case-Session` on subsequent requests for that case, including files, exports, touch and lock. Do not persist the token or put it in a URL. An incorrect password returns 403. Missing or expired sessions return 423. Case listings omit protected names, descriptions and counts. Database backup retains encryption. Use `.lgcase` to move one case under an archive password. The copy starts a new revision history and keeps that password. ZIP and JSON remain plaintext. On report exports set `redact=true` to rebuild from topology alone. JSON and ZIP reject this option.
+
+### Profiles and hypotheses
+
+Every node accepts an optional `profile`. Its `full_name` and `photo` are strings. The photo is a JPEG data URL. Aliases, contacts, organizations, places and sources are arrays of strings. `organization_ids` and `documents` refer to other nodes. Each hypothesis has an `id`, a `title`, a manual `status` (open, confirmed, rejected or paused), an optional `note` and a list of `facts`. A fact carries a `verdict` (supports, contradicts or pending), `text`, and optional `node_id` and `event_id`. File links use the attachment node ID.
 
 ### Events and types
 

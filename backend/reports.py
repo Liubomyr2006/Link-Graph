@@ -10,6 +10,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from backend.models import Document as CaseDocument
+
 FONT = next(
     (
         str(p)
@@ -85,6 +87,38 @@ def diagram(doc):
     out = io.BytesIO()
     im.save(out, "PNG")
     return out.getvalue()
+
+
+def redacted(view):
+    # Rebuild from topology alone, so future free-text fields stay private by default.
+    graph = view["document"]
+    ids = {node["id"]: f"n{i}" for i, node in enumerate(graph["nodes"], 1)}
+    safe = CaseDocument.model_validate(
+        {
+            "name": "Redacted graph",
+            "nodes": [
+                {"id": key, "type": "input", "label": f"Node {i}"}
+                for i, key in enumerate(ids.values(), 1)
+            ],
+            "edges": [
+                {
+                    "id": f"e{i}",
+                    "source": ids[e["source"]],
+                    "target": ids[e["target"]],
+                    "bidirectional": e["bidirectional"],
+                    "label": "",
+                }
+                for i, e in enumerate(graph["edges"], 1)
+            ],
+        }
+    )
+    return {
+        "document": safe.model_dump(),
+        "files": [],
+        "timeline": [],
+        "updated": "Redacted",
+        "rev": view["rev"],
+    }
 
 
 def sections(view):
@@ -169,6 +203,63 @@ def sections(view):
         ["Revision", "Time (UTC)", "Change"],
         [[str(t["rev"]), t["at"], t["action"]] for t in reversed(view["timeline"])],
     )
+    profiles = []
+    for node in doc["nodes"]:
+        profile = node.get("profile")
+        if not profile:
+            continue
+        profiles.append(
+            [
+                node["label"],
+                profile["full_name"],
+                ", ".join(profile["aliases"]),
+                ", ".join(profile["contacts"]),
+                ", ".join(
+                    profile["organizations"]
+                    + [lookup[n] for n in profile["organization_ids"]]
+                ),
+                ", ".join(profile["places"]),
+                ", ".join(lookup[n] for n in profile["documents"]),
+                ", ".join(profile["sources"]),
+            ]
+        )
+    if profiles:
+        yield (
+            "Profiles",
+            [
+                "Node",
+                "Name",
+                "Aliases",
+                "Contacts",
+                "Organizations",
+                "Places",
+                "Documents",
+                "Sources",
+            ],
+            profiles,
+        )
+    if doc.get("hypotheses"):
+        events = {e["id"]: e["title"] for e in doc.get("events", [])}
+        yield (
+            "Hypotheses",
+            ["Statement", "Status", "Notes"],
+            [[h["title"], h["status"], h["note"]] for h in doc["hypotheses"]],
+        )
+        yield (
+            "Evidence by hypothesis",
+            ["Statement", "Assessment", "Fact", "Node", "Event"],
+            [
+                [
+                    h["title"],
+                    f["verdict"],
+                    f["text"],
+                    lookup.get(f["node_id"], ""),
+                    events.get(f["event_id"], ""),
+                ]
+                for h in doc["hypotheses"]
+                for f in h["facts"]
+            ],
+        )
     if doc.get("events"):
         yield (
             "Events",
@@ -278,7 +369,7 @@ def graphml(doc):
 def report(view, fmt):
     doc = view["document"]
     title = doc["name"]
-    info = f"Link Graph 2.4   /   {view['updated']}   /   v{view['rev']}"
+    info = f"Link Graph 0.3.0   /   {view['updated']}   /   v{view['rev']}"
     if fmt == "graphml":
         return graphml(doc)
     if fmt == "csv":

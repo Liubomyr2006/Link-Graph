@@ -69,6 +69,10 @@ export function graph(events) {
         },
       },
       {
+        selector: 'node[portrait = "yes"]',
+        style: { "background-width": "100%", "background-height": "100%" },
+      },
+      {
         selector: 'node[pin = "yes"]',
         style: { "border-style": "double", "border-width": 5, "border-opacity": 1 },
       },
@@ -124,7 +128,8 @@ export function graph(events) {
           data: {
             id: n.id,
             caption: n.label,
-            icon: icons[n.type] || image(custom.get(n.type)?.icon),
+            icon: n.profile?.photo || icons[n.type] || image(custom.get(n.type)?.icon),
+            portrait: n.profile?.photo ? "yes" : "no",
             color: n.data.color || colors[n.type],
             pin: n.data.pinned ? "yes" : "no",
             size: n.data.size || 46,

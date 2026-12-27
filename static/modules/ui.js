@@ -69,7 +69,7 @@ export function modal(title, body, submit, key = "save") {
   if (!d.open) d.showModal();
   d.querySelector("input:not([type=checkbox]),textarea")?.focus();
 }
-export async function api(path, method = "GET", data) {
+export async function api(path, method = "GET", data, binary = false) {
   const form = data instanceof FormData;
   const resp = await fetch("/api/" + path, {
     method,
@@ -83,23 +83,25 @@ export async function api(path, method = "GET", data) {
     const detail = (await resp.json().catch(() => ({}))).detail;
     const error = new Error(
       t(
-        resp.status === 423
-          ? "protectedCase"
-          : detail === "password"
-            ? "wrongPassword"
-            : resp.status === 413
-              ? "sizeError"
-              : detail === "conflict"
-                ? "conflict"
-                : detail === "integrity"
-                  ? "damaged"
-                  : resp.status === 422
-                    ? "invalid"
-                    : resp.status === 429
-                      ? "limit"
-                      : resp.status === 404
-                        ? "missing"
-                        : "error",
+        detail === "archive"
+          ? "badArchive"
+          : resp.status === 423
+            ? "protectedCase"
+            : detail === "password"
+              ? "wrongPassword"
+              : resp.status === 413
+                ? "sizeError"
+                : detail === "conflict"
+                  ? "conflict"
+                  : detail === "integrity"
+                    ? "damaged"
+                    : resp.status === 422
+                      ? "invalid"
+                      : resp.status === 429
+                        ? "limit"
+                        : resp.status === 404
+                          ? "missing"
+                          : "error",
       ) +
         " (" +
         resp.status +
@@ -108,5 +110,5 @@ export async function api(path, method = "GET", data) {
     error.status = resp.status;
     throw error;
   }
-  return resp.json();
+  return binary ? resp.blob() : resp.json();
 }

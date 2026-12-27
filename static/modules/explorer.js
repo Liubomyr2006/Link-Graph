@@ -1,6 +1,6 @@
 import { $, esc, icon, btn, options, field, area, modal, notify } from "./ui.js";
 import { t } from "../i18n.js";
-import { ordered, connectionsAt } from "./chronology.js";
+import { cleanReferences, ordered, connectionsAt } from "./chronology.js";
 import { createAtlas, mapData, cityList } from "./atlas.js";
 
 const stamp = (e) => e.at.replace("T", " · ") + " UTC";
@@ -111,14 +111,12 @@ function eventForm(doc, item, coords, save) {
 }
 
 function replay(container, g, doc, events) {
-  const elements = g.cy
-    .elements()
-    .map((el) => ({
-      group: el.group(),
-      data: { ...el.data() },
-      position: el.isNode() ? el.position() : undefined,
-      classes: document.body.classList.contains("light") ? "light" : "",
-    }));
+  const elements = g.cy.elements().map((el) => ({
+    group: el.group(),
+    data: { ...el.data() },
+    position: el.isNode() ? el.position() : undefined,
+    classes: document.body.classList.contains("light") ? "light" : "",
+  }));
   const cy = cytoscape({
     container,
     elements,
@@ -287,7 +285,10 @@ export function createExplorer(g, getDoc, change) {
           () => {
             change(
               "delete",
-              () => (doc.events = doc.events.filter((e) => e.id !== item.id)),
+              () => {
+                doc.events = doc.events.filter((e) => e.id !== item.id);
+                cleanReferences(doc);
+              },
               false,
             );
             show(mode, Math.max(0, step - 1));
@@ -328,5 +329,12 @@ export function createExplorer(g, getDoc, change) {
     }
     return true;
   }
-  return { show, close, handle, active: () => Boolean(mode) };
+  return {
+    show,
+    close,
+    handle,
+    stop,
+    active: () => Boolean(mode),
+    moment: () => (mode ? { at: events[step - 1]?.at || "", step } : {}),
+  };
 }

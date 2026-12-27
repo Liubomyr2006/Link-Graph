@@ -58,7 +58,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: LinkGraph-unsigned-setup
-          path: dist/LinkGraph-2.4.0-Setup-x64.exe
+          path: dist/LinkGraph-0.3.0-Setup-x64.exe
           if-no-files-found: error
 
   sign:
@@ -100,7 +100,7 @@ jobs:
           output-artifact-directory: signed
       - name: Verify publisher, timestamp and product metadata
         run: |
-          $path = 'signed/LinkGraph-2.4.0-Setup-x64.exe'
+          $path = 'signed/LinkGraph-0.3.0-Setup-x64.exe'
           & ./packaging/check-installer.ps1 -Path $path -RequireSignature
           $digest = Get-FileHash -LiteralPath $path -Algorithm SHA256
           "$($digest.Hash)  $(Split-Path $path -Leaf)" | Set-Content -Encoding ascii signed/SHA256SUMS.txt
@@ -108,6 +108,6 @@ jobs:
         with:
           name: LinkGraph-Setup-x64-signed
           path: |
-            signed/LinkGraph-2.4.0-Setup-x64.exe
+            signed/LinkGraph-0.3.0-Setup-x64.exe
             signed/SHA256SUMS.txt
           if-no-files-found: error

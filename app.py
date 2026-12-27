@@ -13,8 +13,16 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from backend import evidence, providers, reports
-from backend.models import Change, NewCase, Protect, Revision, Settings, Unlock
+from backend import archives, evidence, providers, reports
+from backend.models import (
+    Change,
+    ChangePassword,
+    NewCase,
+    Protect,
+    Revision,
+    Settings,
+    Unlock,
+)
 from backend.vault import session
 from database import Store, root_path
 
@@ -24,7 +32,7 @@ STATIC = Path(__file__).resolve().parent / "static"
 def create_app(root=None):
     mimetypes.add_type("application/javascript", ".js")
     mimetypes.add_type("text/css", ".css")
-    service = FastAPI(title="Link Graph Desktop", version="2.4.0")
+    service = FastAPI(title="Link Graph Desktop", version="0.3.0")
     service.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
     )
@@ -103,6 +111,47 @@ def create_app(root=None):
     def protect(cid: str, item: Protect):
         return store.protect(cid, item.rev, item.password.get_secret_value())
 
+    @service.post("/api/cases/{cid}/password")
+    def password_change(cid: str, item: ChangePassword):
+        return store.protect(
+            cid,
+            item.rev,
+            item.password.get_secret_value(),
+            item.current_password.get_secret_value(),
+        )
+
+    def download_bytes(data, name):
+        return Response(
+            data,
+            media_type="application/octet-stream",
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        )
+
+    @service.post("/api/cases/{cid}/export/lgcase")
+    def encrypted_export(cid: str, item: Protect):
+        payload = archives.pack_case(
+            store, cid, item.rev, item.password.get_secret_value()
+        )
+        return download_bytes(payload, f"case-v{item.rev}.lgcase")
+
+    @service.post("/api/backup/encrypted")
+    def encrypted_backup(item: Unlock):
+        return download_bytes(
+            archives.pack_database(store, item.password.get_secret_value()),
+            "linkgraph.lgbackup",
+        )
+
+    @service.post("/api/backup/unpack")
+    def unpack_backup(
+        file: UploadFile, password: str = Form(..., min_length=10, max_length=512)
+    ):
+        data = archives.decrypt(
+            archives.BACKUP, password, file.file.read(evidence.MAX_IMPORT + 65)
+        )
+        if not data.startswith(b"SQLite format 3\x00"):
+            raise HTTPException(422, "invalid")
+        return download_bytes(data, "linkgraph-v2.sqlite3")
+
     @service.post("/api/cases/{cid}/unlock")
     def unlock(cid: str, item: Unlock):
         return store.unlock(cid, item.password.get_secret_value())
@@ -119,8 +168,20 @@ def create_app(root=None):
         return {"locked": True}
 
     @service.post("/api/import")
-    def ingest(file: UploadFile):
-        return evidence.read_import(store, file.file.read(evidence.MAX_IMPORT + 1))
+    def ingest(file: UploadFile, password: str | None = Form(None, max_length=512)):
+        data = file.file.read(evidence.MAX_IMPORT + 65)
+        if data.startswith(archives.CASE) or (file.filename or "").lower().endswith(
+            ".lgcase"
+        ):
+            if not password or len(password) < 10:
+                raise HTTPException(422, "archive")
+            payload = archives.decrypt(archives.CASE, password, data)
+            if not payload.startswith(b"PK"):
+                raise HTTPException(422, "invalid")
+            return evidence.read_import(store, payload, password)
+        if password:
+            raise HTTPException(422, "invalid")
+        return evidence.read_import(store, data)
 
     @service.post("/api/backup")
     def backup():
@@ -186,7 +247,7 @@ def create_app(root=None):
         )
 
     @service.get("/api/cases/{cid}/export/{fmt}")
-    def export(cid: str, fmt: str, rev: int):
+    def export(cid: str, fmt: str, rev: int, redact: bool = False):
         kinds = {
             "zip": "application/zip",
             "html": "text/html",
@@ -197,6 +258,8 @@ def create_app(root=None):
             "json": "application/json",
             "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         }
+        if redact and fmt in ("json", "zip"):
+            raise HTTPException(422, "invalid")
         if fmt not in kinds:
             raise HTTPException(404)
         params = dict(
@@ -227,7 +290,9 @@ def create_app(root=None):
             return Response(
                 json.dumps(view["document"], ensure_ascii=False, indent=2), **params
             )
-        return Response(reports.report(view, fmt), **params)
+        return Response(
+            reports.report(reports.redacted(view) if redact else view, fmt), **params
+        )
 
     return service
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+This build follows 2.4.0 with a reset version number. Back up the database before upgrading.
+
+- Added entity profiles with photos, contacts, linked records, sources and event history.
+- Added manual hypotheses with supporting, conflicting and unverified evidence.
+- Added time-filtered graph analysis, PageRank, clusters, connectors, independent cycles and bounded path search.
+- Added case password changes, encrypted .lgcase transfer, full .lgbackup snapshots, redacted reports and Ctrl+L window locking.
+
 ## 2.4.0
 
 - Added event playback with dated connection changes and a shared time slider for the graph and map.

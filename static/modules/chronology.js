@@ -29,6 +29,22 @@ export function routePoints(events) {
 export function cleanReferences(doc) {
   const nodes = new Set(doc.nodes.map((n) => n.id)),
     edges = new Set(doc.edges.map((e) => e.id));
+  const events = new Set((doc.events || []).map((e) => e.id));
+  for (const n of doc.nodes)
+    if (n.profile) {
+      for (const k of ["documents", "organization_ids"])
+        n.profile[k] = n.profile[k].filter((id) => nodes.has(id));
+    }
+  for (const h of doc.hypotheses || []) {
+    for (const f of h.facts) {
+      const lost = (f.node_id && !nodes.has(f.node_id)) || (f.event_id && !events.has(f.event_id));
+      if (!lost) continue;
+      if (!nodes.has(f.node_id)) f.node_id = null;
+      if (!events.has(f.event_id)) f.event_id = null;
+      f.verdict = "pending";
+    }
+    h.facts = h.facts.filter((f) => f.text.trim() || f.node_id || f.event_id);
+  }
   for (const e of doc.events || []) {
     e.nodes = e.nodes.filter((id) => nodes.has(id));
     e.starts = e.starts.filter((id) => edges.has(id));

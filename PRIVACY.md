@@ -6,7 +6,9 @@ Link Graph stores case graphs, comments, uploaded files, revision history, backu
 
 A password protects the name, graph, notes, custom fields, events, locations, attachments and stored versions of a case. Case and file IDs, record sizes, version numbers, action names and timestamps remain visible in SQLite. Settings and unprotected cases are readable. The application cannot recover a lost password.
 
-New database backups retain encryption. Protecting a case does not change older backups, original files or previous exports. All exports and downloads are readable without the case password, including ZIP archives and recovery JSON. Imported cases start without a password. Keep those files in a secure location. While a case is open, its contents are available to the running application. Operating system temporary files, browser storage and copies on disk may remain outside this protection.
+New database backups retain encryption. Protecting a case does not change older backups, original files or previous exports. A .lgcase export and a .lgbackup database snapshot use a separate archive password. Importing .lgcase creates a new encrypted case with that password. Unpacking .lgbackup writes a SQLite copy with the original per-case protection. Regular scheduled backups do not add an archive password.
+
+ZIP, JSON, reports, image exports and downloaded attachments are readable without the case password. JSON includes embedded profile photos. ZIP and JSON import into unprotected cases. Redacted reports keep numbered nodes and connections, which may still be recognizable. Changing a case password does not change any earlier copies. A temporary window lock on an unprotected case is only a screen cover for that session. Keep those files in a secure location. While a case is open, its contents are available to the running application. Operating system temporary files, browser storage and copies on disk may remain outside this protection.
 
 ## Network requests
 

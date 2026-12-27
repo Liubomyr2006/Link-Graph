@@ -3,7 +3,74 @@ const lang = Object.hasOwn(languages, localStorage.language) ? localStorage.lang
 document.documentElement.lang = lang;
 const col = Object.keys(languages).indexOf(lang) + 1;
 const labels = new Map(
-  `graphView|Граф|Graph|Graph|Graphe|Граф|关系图
+  `profiles|Профілі|Profiles|Profile|Profils|Профили|档案
+profileCard|Картка об’єкта|Entity profile|Objektprofil|Fiche de l’objet|Карточка объекта|对象档案
+full_name|Повне ім’я або назва|Full name|Vollständiger Name|Nom complet|Полное имя или название|全名
+aliases|Псевдоніми|Aliases|Aliasse|Alias|Псевдонимы|别名
+contacts|Контакти|Contacts|Kontakte|Coordonnées|Контакты|联系方式
+organizations|Організації|Organizations|Organisationen|Organisations|Организации|组织
+organization_ids|Організації на графі|Organizations on the graph|Organisationen im Graphen|Organisations du graphe|Организации на графе|图中的组织
+places|Місця|Places|Orte|Lieux|Места|地点
+sources|Джерела|Sources|Quellen|Sources|Источники|来源
+documents|Документи та посилання|Documents and links|Dokumente und Links|Documents et liens|Документы и ссылки|文档与链接
+photo|Фотографія|Photo|Foto|Photo|Фотография|照片
+clearPhoto|Прибрати фото|Remove photo|Foto entfernen|Retirer la photo|Убрать фото|移除照片
+lineHelp|Кожен запис з нового рядка|One entry per line|Ein Eintrag pro Zeile|Une entrée par ligne|Каждая запись с новой строки|每行一项
+hypotheses|Гіпотези|Hypotheses|Hypothesen|Hypothèses|Гипотезы|假设
+newTheory|Нова гіпотеза|New hypothesis|Neue Hypothese|Nouvelle hypothèse|Новая гипотеза|新建假设
+manualStatus|Статус обираєш ти. Кількість доказів його не змінює.|You set the status. Evidence counts do not change it.|Den Status legst du unabhängig von der Anzahl der Belege fest.|Le nombre de preuves ne modifie pas le statut choisi.|Статус задаёшь ты. Число доказательств его не меняет.|状态由你设置，不受证据数量影响。
+hypothesisHint|Запиши припущення та додай докази за і проти.|Record a claim and add evidence for and against it.|Halte eine Vermutung und die Belege dafür und dagegen fest.|Notez une hypothèse et les preuves pour et contre.|Запиши предположение и добавь доказательства за и против.|记录假设并添加正反证据。
+statement|Формулювання|Statement|Aussage|Énoncé|Формулировка|陈述
+open|На розгляді|Open|Offen|En cours|На рассмотрении|待定
+confirmed|Підтверджено|Confirmed|Bestätigt|Confirmée|Подтверждена|已证实
+rejected|Спростовано|Rejected|Widerlegt|Réfutée|Опровергнута|已否定
+paused|Відкладено|On hold|Zurückgestellt|En attente|Отложена|已搁置
+facts|Докази|Evidence|Belege|Preuves|Доказательства|证据
+needsCheck|До перевірки|To verify|Zu prüfen|À vérifier|К проверке|待核实
+addFact|Додати факт|Add fact|Fakt hinzufügen|Ajouter un fait|Добавить факт|添加事实
+verdict|Оцінка|Assessment|Bewertung|Évaluation|Оценка|判断
+factText|Що вдалося з’ясувати?|What did you find?|Was wurde festgestellt?|Qu’avez-vous trouvé ?|Что удалось выяснить?|发现了什么？
+evidenceNode|Вузол або файл|Node or file|Knoten oder Datei|Nœud ou fichier|Узел или файл|节点或文件
+evidenceEvent|Подія|Event|Ereignis|Événement|Событие|事件
+demoClaim|Mira працювала над Index у складі Studio|Mira worked on Index at Studio|Mira arbeitete bei Studio an Index|Mira a travaillé sur Index chez Studio|Mira работала над Index в Studio|Mira 在 Studio 参与了 Index 项目
+advanced|Розширений аналіз|Advanced analysis|Erweiterte Analyse|Analyse avancée|Расширенный анализ|高级分析
+neighbors|Сусідів|Neighbors|Nachbarn|Voisins|Соседей|相邻节点
+keyNodes|Ключові вузли|Key nodes|Schlüsselknoten|Nœuds clés|Ключевые узлы|关键节点
+keyNodesHelp|PageRank оцінює роль вузла за кількістю та важливістю сусідів. Стрілки не враховано.|PageRank weighs both the number and rank of neighbors. Direction is ignored.|PageRank gewichtet Anzahl und Rang der Nachbarn ohne Pfeilrichtung.|PageRank pondère le nombre et le rang des voisins sans tenir compte du sens.|PageRank учитывает число и значимость соседей без направления стрелок.|PageRank 综合邻居的数量和重要性，不考虑方向。
+communities|Кластери|Clusters|Cluster|Groupes|Кластеры|群组
+communitiesHelp|Колір позначає групу щільно пов’язаних вузлів. Групи обчислено за структурою графа.|Colors show estimated communities of closely connected nodes.|Farben zeigen rechnerisch ermittelte Gruppen eng vernetzter Knoten.|Les couleurs indiquent des groupes estimés de nœuds proches.|Цвета показывают группы тесно связанных узлов по структуре графа.|颜色表示按连接密度估算的群组。
+connectors|Посередники|Connectors|Vermittler|Intermédiaires|Посредники|连接点
+connectorsHelp|Точка розриву з’єднує частини графа, які без неї розділяться. Також показано вузли з сусідами в інших кластерах.|Removing a cut vertex disconnects part of the graph. Other entries link different clusters.|Ein Schnittknoten hält Teile des Graphen zusammen. Weitere Einträge verbinden Cluster.|La suppression d’un point d’articulation sépare le graphe. Les autres entrées relient des groupes.|Точка разрыва удерживает части графа вместе. Остальные узлы соединяют кластеры.|删除割点会使部分图断开。也列出跨群连接的节点。
+cutPoint|Точка розриву|Cut vertex|Schnittknoten|Point d’articulation|Точка разрыва|割点
+otherGroups|Інших груп|Other clusters|Weitere Cluster|Autres groupes|Других групп|其他群组
+cycles|Цикли|Cycles|Zyklen|Cycles|Циклы|环
+cyclesHelp|Незалежні замкнені шляхи без урахування напрямку. Натисни на цикл, щоб побачити його на графі.|Independent cycles ignoring direction. Select one to highlight its edges.|Unabhängige ungerichtete Zyklen. Zum Hervorheben anklicken.|Cycles indépendants non orientés. Sélectionnez un cycle pour le surligner.|Независимые циклы без учёта направления. Выбери цикл для подсветки.|不考虑方向的独立环。点击以高亮显示。
+routes|Усі шляхи|All paths|Alle Pfade|Tous les chemins|Все пути|所有路径
+routesHelp|Шляхи без повторів вузлів, по 30 результатів за раз.|Simple paths, 30 results at a time.|Einfache Pfade, 30 Ergebnisse pro Seite.|Chemins sans répétition, par lots de 30.|Пути без повторов узлов, по 30 за раз.|不重复节点的路径，每次显示 30 条。
+startNode|Початок|Start|Start|Départ|Начало|起点
+endNode|Кінець|End|Ziel|Arrivée|Конец|终点
+depth|Максимум зв’язків (1-12)|Max connections (1-12)|Max. Verbindungen (1-12)|Liens maximum (1-12)|Максимум связей (1-12)|最大连接数 (1-12)
+direction|Враховувати напрямок|Follow arrows|Richtung beachten|Suivre les flèches|Учитывать направление|考虑方向
+wholeCase|Усі зв’язки|All links|Alle Verbindungen|Tous les liens|Все связи|全部连接
+showMore|Показати ще|Show more|Mehr anzeigen|Voir plus|Показать ещё|显示更多
+changePassword|Змінити пароль|Change password|Passwort ändern|Changer le mot de passe|Изменить пароль|更改密码
+oldPassword|Поточний пароль|Current password|Aktuelles Passwort|Mot de passe actuel|Текущий пароль|当前密码
+oldCopies|Для старих копій залишиться попередній пароль.|Previous backups still use the old password.|Alte Sicherungen behalten das bisherige Passwort.|Les anciennes sauvegardes gardent leur mot de passe.|Для старых копий сохранится прежний пароль.|原备份仍使用旧密码。
+casePack|Зашифрована справа|Encrypted case|Verschlüsselter Fall|Dossier chiffré|Зашифрованное дело|加密案件
+archiveHint|Окремий пароль від 10 символів. Без нього архів не відновити.|Choose an archive password of at least 10 characters. No recovery.|Archivpasswort mit mindestens 10 Zeichen. Keine Wiederherstellung.|Mot de passe de 10 caractères minimum. Aucune récupération.|Пароль архива от 10 символов. Восстановление невозможно.|设置至少 10 个字符的存档密码，无法找回。
+badArchive|Хибний пароль або пошкоджений архів|Wrong password or damaged archive|Falsches Passwort oder beschädigtes Archiv|Mot de passe erroné ou archive endommagée|Неверный пароль или повреждённый архив|密码错误或文件损坏
+importProtected|Пароль архіву стане паролем нової справи.|The archive password will protect the imported case.|Das Archivpasswort schützt den importierten Fall.|Le mot de passe de l’archive protégera la copie.|Пароль архива станет паролем нового дела.|存档密码将用于保护导入案件。
+clearFiles|Експорт без пароля|Unencrypted exports|Unverschlüsselte Exporte|Exports non chiffrés|Экспорт без пароля|未加密导出
+redact|Приховати персональні дані|Hide personal data|Personendaten ausblenden|Masquer les données personnelles|Скрыть личные данные|隐藏个人数据
+privacyHint|У звіті залишиться схема з номерами замість назв. За формою графа іноді можна впізнати справу.|Only numbered nodes and connections remain. The pattern may still identify the case.|Nur nummerierte Knoten und Verbindungen bleiben. Das Muster kann erkennbar sein.|Seuls les nœuds numérotés et leurs liens restent. Le graphe peut être reconnaissable.|Останутся номера и связи. Дело иногда можно узнать по структуре графа.|仅保留编号和连接，图形仍可能暴露案件身份。
+backupSecure|Зашифрована копія всієї бази|Encrypt entire database backup|Gesamte Sicherung verschlüsseln|Chiffrer toute la sauvegarde|Зашифрованная копия всей базы|加密整个数据库备份
+backupLocal|Локальна копія SQLite|Local SQLite copy|Lokale SQLite-Kopie|Copie SQLite locale|Локальная копия SQLite|本地 SQLite 副本
+backupUnpack|Розпакувати .lgbackup|Unpack .lgbackup|.lgbackup entpacken|Déchiffrer .lgbackup|Распаковать .lgbackup|解包 .lgbackup
+backupHint|Щоденні копії зберігають захист окремих справ. Для шифрування всієї бази вибери .lgbackup.|Daily copies retain per-case protection. Use .lgbackup to encrypt the entire backup.|Tägliche Kopien behalten den Fallschutz. Für die gesamte Sicherung .lgbackup wählen.|Les copies quotidiennes gardent la protection par dossier. Choisissez .lgbackup pour tout chiffrer.|Ежедневные копии сохраняют защиту отдельных дел. Для всей базы выбери .lgbackup.|每日副本保留案件密码，使用 .lgbackup 可加密整个备份。
+backupWarning|Збережи SQLite окремо. Закрий програму перед заміною бази. Паролі окремих справ зберігаються.|Save SQLite separately. Close the app before replacing the database. Case passwords still apply.|SQLite separat speichern. App vor dem Austausch schließen. Fallpasswörter bleiben gültig.|Enregistrez SQLite à part. Fermez l’application avant de remplacer la base. Les mots de passe restent valides.|Сохрани SQLite отдельно. Закрой приложение перед заменой базы. Пароли дел сохранятся.|单独保存 SQLite。替换数据库前关闭程序。案件密码仍然有效。
+screenKey|Пароль вікна|Window password|Fensterpasswort|Mot de passe de la fenêtre|Пароль окна|窗口密码
+screenHint|Захист лише цього вікна до перезапуску. Щоб захистити дані на диску, зашифруй справу.|Only locks this window until restart. Encrypt cases to protect stored data.|Nur bis zum Neustart. Für gespeicherte Daten den Fall verschlüsseln.|Verrou valable jusqu’au redémarrage. Chiffrez les dossiers pour protéger les fichiers.|Только до перезапуска. Для защиты данных зашифруй дело.|仅锁定当前窗口至重启。请加密案件以保护数据。
+graphView|Граф|Graph|Graph|Graphe|Граф|关系图
 chronology|Хронологія|Timeline|Zeitachse|Chronologie|Хронология|时间线
 geoView|Карта|Map|Karte|Carte|Карта|地图
 events|Події|Events|Ereignisse|Événements|События|事件

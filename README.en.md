@@ -1,6 +1,8 @@
-# <img src="static/mark.svg" width="32" height="32" alt=""> Link Graph 2.4 Desktop
+# <img src="static/mark.svg" width="32" height="32" alt=""> Link Graph 0.3.0 Desktop
 
 [Українська](README.md) · [Previous release v2.0.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v2.0.0) · [Run from source](#run-from-source)
+
+Version 0.3.0 follows 2.4.0 under a new numbering scheme. Back up your database before upgrading. Older builds cannot read all new fields.
 
 Link Graph lets you map an investigation as you work. Connect a profile to a repository or attach a document to a domain it mentions. If you’re still checking a lead, mark the connection as *Possible*. It appears as a dashed line on the graph.
 
@@ -10,14 +12,14 @@ Each case has its own graph, files and revision history. Everything stays in a l
 
 ## Windows 10 and 11 (x64)
 
-Sign in to GitHub, open the latest successful [Windows Desktop build](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/desktop.yml?query=branch%3Adesktop-v2) for 2.4 and download **Artifacts → LinkGraph-Windows-x64**. Extract the archive and run `LinkGraph-2.4.0-Setup-x64.exe` to install. For Portable, extract the inner ZIP and run `LinkGraph\LinkGraph.exe`. Keep the `_internal` folder next to the executable.
+Sign in to GitHub, open the latest successful [Windows Desktop build](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/desktop.yml?query=branch%3Adesktop-v2) for 0.3.0 and download **Artifacts → LinkGraph-Windows-x64**. Extract the archive and run `LinkGraph-0.3.0-Setup-x64.exe` to install. For Portable, extract the inner ZIP and run `LinkGraph\LinkGraph.exe`. Keep the `_internal` folder next to the executable.
 
 Both builds include Python. If the window won’t open, check that [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) is installed and look for `%LOCALAPPDATA%\LinkGraph\startup.log`.
 
 The standard GitHub Actions builds are **unsigned**. Open PowerShell in the extracted folder and compare each hash with its entry in `SHA256SUMS.txt`.
 
 ```powershell
-Get-FileHash .\LinkGraph-2.4.0-* -Algorithm SHA256
+Get-FileHash .\LinkGraph-0.3.0-* -Algorithm SHA256
 ```
 
 If the hashes differ, don’t run the file. A matching hash checks file integrity but can’t identify the publisher.
@@ -29,6 +31,24 @@ The app starts in Ukrainian. Choose **EN** at the top right, then click **Open e
 There’s no line between `Mira` and `aurora.example`. Pick those two nodes in **Graph analysis** and click **Common neighbors**. Both the project `Aurora` and the repository `Index` light up.
 
 Now pick `Notes` and `Index` and click **Shortest path**. The result is `Notes → Studio → Mira → Index`. The search follows connections in either direction, even when the arrow points the other way.
+
+## Profiles and hypotheses
+
+Choose `Mira` under **Profiles**. Her record brings together aliases, contacts, organizations, places, documents and sources. Choose **Edit** to add a photo. Click an event to jump to that point on the timeline.
+
+![Mira’s profile in the sample case](docs/images/profiles-en.png)
+
+Open the evidence list in **Hypotheses**. Link a fact to a node, attachment or event. Mark each fact as supporting, contradicting or needing verification. You choose the overall status. Removing a linked event or node returns the fact to the verification queue.
+
+![Evidence attached to a hypothesis](docs/images/hypotheses-en.png)
+
+## Analysis at a point in time
+
+Open **Graph analysis** from the timeline to examine the current step. You can also enter a UTC date and time or choose **All links**. The time filter determines which connections count. All nodes stay visible.
+
+![Key nodes and clusters in Aurora](docs/images/network-en.png)
+
+PageRank identifies highly connected nodes with influential neighbors. Colors indicate estimated groups. **Connectors** lists nodes that span groups and cut vertices. **Cycles** shows a basis of independent undirected cycles. To search paths, select two nodes and a depth of 1 to 12 connections. Results show simple paths in batches of 30, with an option to follow arrows.
 
 ## Timeline and map
 
@@ -46,7 +66,9 @@ In **Map**, click a location or choose a city from the suggestions. You can also
 
 Choose **Encrypt case** while creating a case or when you have one open. Use at least 10 characters. **There is no password recovery.** Click **Lock** when you step away. The window locks automatically after 15 minutes of inactivity.
 
-Encryption covers the case name, graph, events, comments, previous revisions and attachments. New database backups preserve this protection. Existing backups stay as they were. **Exports, including ZIP and JSON, are unencrypted.** Encrypt an imported copy separately. Use version 2.4 or newer to open the updated database.
+A case password protects the name, graph, profiles, hypotheses, comments, previous revisions and attachments. Use the shield button to change it. Enter both the current password and the new one. Other sessions lose access. Earlier copies still use their original passwords.
+
+`Ctrl+L` locks the window. Unlock a protected case with its password. For the dashboard or a regular case, set a temporary window password on first use. This only covers the current window until restart and does not encrypt data on disk. A browser may reserve the shortcut for its address bar.
 
 ## Custom types
 
@@ -65,6 +87,7 @@ If a document mentions several people, hold `Shift` to select their nodes and cl
 
 | Keys | Action |
 | --- | --- |
+| `Ctrl+L` | Lock the window |
 | `Ctrl+S` | Save |
 | `Ctrl+Z`, `Ctrl+Y` | Undo or redo |
 | `F` | Fit the graph to the window |
@@ -82,9 +105,11 @@ If two edits conflict, download the recovery JSON before reloading. To go back t
 
 The installed and portable builds share a database. Copying the Portable folder alone leaves your cases on the old machine.
 
-For a single case, choose **Export → ZIP**. The archive includes the current graph, events, custom types, comments, revision list, active attachments and checksums. Choose **JSON** if you don’t need the file contents. Importing either format starts a new case with its own history.
+For one case, choose **Export → Encrypted case (.lgcase)**. Set a separate archive password. The file contains the current snapshot including profiles, hypotheses and active attachments. Choose **Import** on the other computer. The copy starts a fresh revision history and uses the archive password for protection.
 
-For every case and its full history, click **Back up database** on the dashboard. Link Graph will show you where it saved the copy.
+**ZIP and JSON exports are unencrypted.** ZIP includes attachments. JSON includes profile pictures but omits separate file contents. Both import as unprotected cases.
+
+For a complete database, choose **Back up database → Encrypt entire database backup**. The `.lgbackup` file includes all cases, revisions, attachments and settings. Select **Unpack .lgbackup**, enter the archive password and save the recovered SQLite file separately. Individual case passwords still apply. The live database is left untouched. Both encrypted formats have a 256 MiB limit.
 
 <details>
 <summary>Database location and restore instructions</summary>
@@ -100,6 +125,8 @@ To restore a backup, close Link Graph and move the current database somewhere sa
 ## Reports and limits
 
 Click the pencil beside the case name to add a description and conclusions. PDF, DOCX and HTML reports use English headings. Export a CSV for a spreadsheet, a PNG for an image or GraphML to open the graph in another editor.
+
+Select **Hide personal data** in the export window to keep only numbered nodes and their connections. Check whether the graph pattern itself could identify the case before sharing.
 
 A case can have up to 10,000 nodes, 30,000 connections, 10,000 events and 200 custom types. Each attachment or JSON document can be up to 25 MiB. ZIP imports are limited to 256 MiB after extraction.
 
@@ -142,7 +169,7 @@ python -m pip install -r requirements.txt
 python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Open [127.0.0.1:8000](http://127.0.0.1:8000) in your browser. The server has no authentication. Keep it on the loopback interface.
+Open [127.0.0.1:8000](http://127.0.0.1:8000) in your browser. There is no server-wide login. Keep it on the loopback interface.
 
 [Tests and builds](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [MIT](LICENSE)
 
@@ -150,6 +177,6 @@ Open [127.0.0.1:8000](http://127.0.0.1:8000) in your browser. The server has no 
 
 Link Graph’s author, [Liubomyr2006](https://github.com/Liubomyr2006), reviews external contributions and manually approves each signing request. The project requires MFA on both GitHub and SignPath. The [signing workflow](docs/SIGNING.md) covers only the Windows installer built on GitHub Actions.
 
-Link Graph has applied to SignPath Foundation. The v2.0.0 release and standard 2.4 builds are unsigned. If approved, signed releases will include this credit.
+Link Graph has applied to SignPath Foundation. The v2.0.0 release and standard 0.3.0 builds are unsigned. If approved, signed releases will include this credit.
 
 > Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
