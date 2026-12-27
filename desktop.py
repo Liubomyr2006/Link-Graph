@@ -1,8 +1,10 @@
 import faulthandler
 import logging
 import os
+import shutil
 import socket
 import sys
+import tempfile
 import threading
 import time
 from contextlib import contextmanager
@@ -46,6 +48,38 @@ def local_server(app):
         finally:
             server.should_exit = True
             thread.join(10)
+
+
+@contextmanager
+def window_test_home():
+    folder = tempfile.mkdtemp(prefix="linkgraph-webview-")
+    previous = os.environ.get("LINK_GRAPH_HOME")
+    try:
+        os.environ["LINK_GRAPH_HOME"] = folder
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop("LINK_GRAPH_HOME", None)
+        else:
+            os.environ["LINK_GRAPH_HOME"] = previous
+        # WebView2 can keep writing its cache briefly after the window closes.
+        for delay in (0, 0.1, 0.25, 0.5, 1, 2):
+            if delay:
+                time.sleep(delay)
+            try:
+                shutil.rmtree(folder)
+                break
+            except OSError as error:
+                if not os.path.exists(folder):
+                    break
+                if not isinstance(error, PermissionError) and getattr(
+                    error, "winerror", None
+                ) not in (2, 3, 5, 32, 145):
+                    raise
+        else:
+            logging.getLogger(__name__).warning(
+                "WebView2 test cache is still in use at %s", folder
+            )
 
 
 def main():
@@ -113,7 +147,6 @@ def main():
         if "--smoke" in sys.argv:
             client = build_opener(ProxyHandler({}))
             import secrets
-            import tempfile
 
             from database import Store
 
@@ -168,8 +201,6 @@ def main():
 if __name__ == "__main__":
     try:
         if "--window-test" in sys.argv:
-            import tempfile
-
             log_dir = root_path()
             log_dir.mkdir(exist_ok=True, parents=True)
             test_log = (log_dir / "window-test.log").open("w", encoding="utf-8")
@@ -177,8 +208,7 @@ if __name__ == "__main__":
             logging.getLogger("pywebview").addHandler(logging.StreamHandler(test_log))
             faulthandler.dump_traceback_later(50, file=test_log)
             logging.info("Starting WebView2 test")
-            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-                os.environ["LINK_GRAPH_HOME"] = tmp
+            with window_test_home():
                 main()
             logging.info("Window closed successfully")
             faulthandler.cancel_dump_traceback_later()

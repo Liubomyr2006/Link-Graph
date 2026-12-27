@@ -193,3 +193,30 @@ def test_privacy_and_validation(client):
     assert (
         client.put(path, headers=h, json={"rev": 3, "document": doc}).status_code == 422
     )
+
+
+def test_webview_cleanup_retries_locked_cache(tmp_path, monkeypatch):
+    import os
+
+    import desktop
+
+    calls = []
+    remove = desktop.shutil.rmtree
+
+    def delayed_release(path):
+        calls.append(path)
+        if len(calls) < 3:
+            raise PermissionError("WebView2 cache still open")
+        remove(path)
+
+    monkeypatch.setenv("LINK_GRAPH_HOME", str(tmp_path))
+    monkeypatch.setattr(desktop.shutil, "rmtree", delayed_release)
+    monkeypatch.setattr(desktop.time, "sleep", lambda delay: None)
+    with pytest.raises(RuntimeError, match="window failed"):
+        with desktop.window_test_home():
+            path = Path(os.environ["LINK_GRAPH_HOME"])
+            assert path != tmp_path
+            (path / "cache.tmp").touch()
+            raise RuntimeError("window failed")
+    assert len(calls) == 3 and not path.exists()
+    assert os.environ["LINK_GRAPH_HOME"] == str(tmp_path)
