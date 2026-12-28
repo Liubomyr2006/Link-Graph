@@ -1,154 +1,156 @@
 # <img src="static/mark.svg" width="32" height="32" alt=""> Link Graph 0.3.0 Desktop
 
-[English](README.en.md) · [Реліз v0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Запуск з коду](#запуск-з-коду)
+**English** · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-Версія 0.3.0 продовжує розробку після 2.4.0 з новою нумерацією. Перед оновленням зробіть резервну копію. Попередні версії не підтримують нові поля справи.
+[Release v0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Run from source](#run-from-source)
 
-У Link Graph можна зібрати матеріали розслідування на одній схемі. З’єднайте профіль із репозиторієм або прикріпіть до домену документ, у якому він згадується. Якщо зв’язок поки що під питанням, виберіть «Можливо». На графі з’явиться пунктирна лінія.
+Version 0.3.0 follows 2.4.0 under a new numbering scheme. Back up your database before upgrading. Older builds cannot read all new fields.
 
-У кожної справи окремий граф, вкладення й історія змін. Усе зберігається локально в SQLite. Можна працювати офлайн без реєстрації.
+Link Graph lets you map an investigation as you work. Connect a profile to a repository or attach a document to a domain it mentions. If you’re still checking a lead, mark the connection as *Possible*. It appears as a dashed line on the graph.
 
-![Справа Aurora у Link Graph. Праворуч від графа відкрито панель аналізу](docs/images/aurora-uk.png)
+Each case has its own graph, files and revision history. Everything stays in a local SQLite database. You can work offline without an account.
 
-## Windows 10 і 11 (x64)
+![The Aurora case in Link Graph with the analysis panel on the right](docs/images/aurora-en.png)
 
-Завантажте [інсталятор](https://github.com/Liubomyr2006/Link-Graph/releases/download/v0.3.0/LinkGraph-0.3.0-Setup-x64.exe) та запустіть його. Якщо обрали [Portable](https://github.com/Liubomyr2006/Link-Graph/releases/download/v0.3.0/LinkGraph-0.3.0-Portable-x64.zip), розпакуйте весь архів і запустіть `LinkGraph\LinkGraph.exe`. Залиште папку `_internal` поруч із програмою.
+## Windows 10 and 11 (x64)
 
-Python уже є в обох збірках. Якщо вікно не відкривається, перевірте, чи встановлено [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Журнал запуску можна знайти в `%LOCALAPPDATA%\LinkGraph\startup.log`.
+Download and run the [installer](https://github.com/Liubomyr2006/Link-Graph/releases/download/v0.3.0/LinkGraph-0.3.0-Setup-x64.exe). For [Portable](https://github.com/Liubomyr2006/Link-Graph/releases/download/v0.3.0/LinkGraph-0.3.0-Portable-x64.zip), extract the entire archive and run `LinkGraph\LinkGraph.exe`. Keep the `_internal` folder next to the executable.
 
-Обидві збірки v0.3.0 **без цифрового підпису**. Відкрийте PowerShell у папці завантажень і порівняйте хеш файлу з відповідним записом у [SHA256SUMS.txt](https://github.com/Liubomyr2006/Link-Graph/releases/download/v0.3.0/SHA256SUMS.txt).
+Both builds include Python. If the window won’t open, check that [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) is installed and look for `%LOCALAPPDATA%\LinkGraph\startup.log`.
+
+Both v0.3.0 downloads are **unsigned**. Open PowerShell in your downloads folder and compare each hash with its entry in [SHA256SUMS.txt](https://github.com/Liubomyr2006/Link-Graph/releases/download/v0.3.0/SHA256SUMS.txt).
 
 ```powershell
 Get-FileHash .\LinkGraph-0.3.0-* -Algorithm SHA256
 ```
 
-Якщо хеш не збігається, не запускайте файл. Збіг підтверджує цілісність завантаження, але не засвідчує особу видавця.
+If the hashes differ, don’t run the file. A matching hash checks file integrity but can’t identify the publisher.
 
-## Приклад зі скриншота
+## Open the case in the screenshot
 
-Щоб відкрити `Aurora / 01`, натисніть **Відкрити приклад** на головному екрані. Це окрема справа з вигаданими даними.
+The app starts in Ukrainian. Choose **EN** at the top right, then click **Open example** on the dashboard. This creates a separate case called `Aurora / 01` with fictional data.
 
-Між профілем `Mira` й доменом `aurora.example` немає прямої лінії. Виберіть їх у панелі **Аналіз графа** праворуч і натисніть **Спільні сусіди**. На графі підсвітяться `Aurora` та репозиторій `Index`.
+There’s no line between `Mira` and `aurora.example`. Pick those two nodes in **Graph analysis** and click **Common neighbors**. Both the project `Aurora` and the repository `Index` light up.
 
-Тепер виберіть `Notes` і `Index` та натисніть **Найкоротший шлях**. Вийде `Notes → Studio → Mira → Index`. Під час пошуку програма ігнорує напрямок стрілок.
+Now pick `Notes` and `Index` and click **Shortest path**. The result is `Notes → Studio → Mira → Index`. The search follows connections in either direction, even when the arrow points the other way.
 
-## Профілі та гіпотези
+## Profiles and hypotheses
 
-У **Профілях** виберіть `Mira`. У картці зібрано контакти, псевдоніми, організації, місця, документи й джерела. Фото можна додати через **Редагувати**. Клацніть подію, щоб перейти до відповідного моменту хронології.
+Choose `Mira` under **Profiles**. Her record brings together aliases, contacts, organizations, places, documents and sources. Choose **Edit** to add a photo. Click an event to jump to that point on the timeline.
 
-![Картка Mira з демосправи](docs/images/profiles-uk.png)
+![Mira’s profile in the sample case](docs/images/profiles-en.png)
 
-У **Гіпотезах** відкрийте список доказів. До кожного факту можна прив’язати вузол, файл або подію. Позначте, що підтверджує припущення, що йому суперечить і що ще потрібно перевірити. Статус гіпотези вибираєте ви. Після видалення прив’язаної події чи вузла факт повернеться до перевірки.
+Open the evidence list in **Hypotheses**. Link a fact to a node, attachment or event. Mark each fact as supporting, contradicting or needing verification. You choose the overall status. Removing a linked event or node returns the fact to the verification queue.
 
-![Докази за і проти гіпотези](docs/images/hypotheses-uk.png)
+![Evidence attached to a hypothesis](docs/images/hypotheses-en.png)
 
-## Аналіз на конкретну дату
+## Analysis at a point in time
 
-Відкрийте **Аналіз графа** з хронології, щоб дослідити поточний крок. Можна також вказати дату й час у UTC або вибрати **Усі зв’язки**. На графі залишаються всі вузли. Від вибраного моменту залежить, які зв’язки бере до уваги програма.
+Open **Graph analysis** from the timeline to examine the current step. You can also enter a UTC date and time or choose **All links**. The time filter determines which connections count. All nodes stay visible.
 
-![Ключові вузли й кластери Aurora](docs/images/network-uk.png)
+![Key nodes and clusters in Aurora](docs/images/network-en.png)
 
-PageRank допомагає знайти ключові вузли. Кольори показують розраховані групи. На вкладці **Посередники** видно вузли, які з’єднують різні групи, та точки розриву. Вкладка **Цикли** показує незалежні цикли без урахування напрямку. Для пошуку шляхів виберіть два вузли та глибину від 1 до 12 зв’язків. Шляхи без повторів вузлів виводяться по 30. Напрямок стрілок можна враховувати окремо.
+PageRank identifies highly connected nodes with influential neighbors. Colors indicate estimated groups. **Connectors** lists nodes that span groups and cut vertices. **Cycles** shows a basis of independent undirected cycles. To search paths, select two nodes and a depth of 1 to 12 connections. Results show simple paths in batches of 30, with an option to follow arrows.
 
-## Хронологія та карта
+## Timeline and map
 
-У прикладі відкрийте **Хронологію** й пересуньте повзунок до 2 квітня. Зв’язок між `Mira` та `Studio` зникає. Перейдіть на 5 квітня, і він з’явиться знову. Кнопка відтворення покаже всі шість подій по черзі.
+In the example, open **Timeline** and drag the slider to April 2. The connection between `Mira` and `Studio` disappears. Advance to April 5 and it returns. Press play to step through all six events.
 
-![Граф на момент останньої події в Берліні](docs/images/timeline-uk.png)
+![The graph at the time of the last event in Berlin](docs/images/timeline-en.png)
 
-У своїй справі спочатку з’єднайте вузли на графі. У вікні **Нова подія** вкажіть дату й час у UTC, виберіть учасників і позначте, які зв’язки з’явились або припинились. Зв’язки без подій видно весь час. Дату події ви задаєте самі, а час збереження програма записує окремо в історію версій.
+In your own case, connect the nodes first. Choose **New event**, enter a date and time in UTC, then select participants and any connections that started or ended. Connections without events stay visible. Revision history records save times separately.
 
-На вкладці **Карта** натисніть на місце події або виберіть місто зі списку підказок. Координати можна уточнити вручну. Маршрут сполучає точки за часом подій. Відстань рахується по прямій між сусідніми точками. Події без координат залишаються у хронології.
+In **Map**, click a location or choose a city from the suggestions. You can also enter precise coordinates. The route connects locations in chronological order and sums the straight-line distances between consecutive points. Events without coordinates stay in the timeline.
 
-![Шість місць від Бонна до Берліна на офлайн-карті](docs/images/map-uk.png)
+![Six stops from Bonn to Berlin on the offline map](docs/images/map-en.png)
 
-## Пароль на справу
+## Protect a case
 
-Виберіть **Зашифрувати справу** під час створення або у відкритій справі. Придумайте пароль від 10 символів. **Відновити забутий пароль неможливо.** Щоб закрити доступ, натисніть **Заблокувати**. Після 15 хвилин бездіяльності вікно блокується автоматично.
+Choose **Encrypt case** while creating a case or when you have one open. Use at least 10 characters. **There is no password recovery.** Click **Lock** when you step away. The window locks automatically after 15 minutes of inactivity.
 
-Пароль захищає назву, граф, профілі, гіпотези, коментарі, попередні версії та вкладення. Щоб його змінити, відкрийте справу й натисніть кнопку зі щитом. Потрібні поточний і новий паролі. Після зміни інші відкриті сеанси втратять доступ. Для старих копій залишиться попередній пароль.
+A case password protects the name, graph, profiles, hypotheses, comments, previous revisions and attachments. Use the shield button to change it. Enter both the current password and the new one. Other sessions lose access. Earlier copies still use their original passwords.
 
-`Ctrl+L` блокує вікно. Щоб продовжити роботу з зашифрованою справою, введіть її пароль. Для звичайної справи або головного екрана при першому блокуванні виберіть тимчасовий пароль вікна. Він діє лише до перезапуску програми й не шифрує файли. У браузері цю комбінацію може перехопити адресний рядок.
+`Ctrl+L` locks the window. Unlock a protected case with its password. For the dashboard or a regular case, set a temporary window password on first use. This only covers the current window until restart and does not encrypt data on disk. A browser may reserve the shortcut for its address bar.
 
-## Власні типи
+## Custom types
 
-У меню **Власні типи → Створити тип** виберіть вузол або зв’язок, задайте назву, іконку й колір. Запишіть кожну властивість з нового рядка. Наприклад, для вузла «Станція» додайте поле «Код», а для зв’язку «Рейс» вкажіть «Номер поїзда». Під час редагування вузла чи зв’язку виберіть створений тип і заповніть поля. Ці налаштування діють у поточній справі.
+Open **Custom types → New type**, choose a node or connection, then give it a name, icon and color. Enter one property per line. A station might have a station code and a rail connection might have a train number. Choose your new type when editing a node or connection to fill in those fields. Each case keeps its own definitions.
 
-## Власна справа
+## Start a case
 
-Виберіть **Нова справа** на головному екрані. Додайте вузли вручну або введіть нік GitHub, електронну адресу чи домен у поле пошуку ліворуч. Для зв’язку натисніть **З’єднати** й виберіть два вузли. У властивостях вузла можна записати джерело, залишити нотатку та вказати, наскільки ви довіряєте інформації.
+Click **New case**. Add nodes by hand or enter a GitHub username, email address or domain in the search box on the left. Click **Connect** and pick two nodes to draw a line. Each node has space for a source, notes and your own confidence estimate.
 
-Якщо один документ стосується кількох вузлів, утримуйте `Shift`, виділіть їх і натисніть **Додати доказ**. Достатньо завантажити файл один раз. Для вкладень можна перевірити SHA-256, а PNG, JPEG, GIF і PDF відкриваються прямо в програмі.
+If a document mentions several people, hold `Shift` to select their nodes and click **Add evidence**. You only need to upload the file once. You can check its SHA-256 hash later and preview PNG, JPEG, GIF and PDF files in the app.
 
-Кнопка **Порівняти справи** зіставляє тип і підпис вузла. Наприклад, `Mira` та `mira` збігаються, якщо обидва вузли мають тип «Профіль». Якщо один із них має тип «Нікнейм», це вже різні записи.
+**Compare cases** matches nodes by type and label. For example, `Mira` and `mira` match when both are profiles. A username and a profile with the same spelling count as separate records.
 
 <details>
-<summary>Клавіші, автозбереження й історія версій</summary>
+<summary>Keyboard shortcuts, autosave and revision history</summary>
 
-| Клавіші | Дія |
+| Keys | Action |
 | --- | --- |
-| `Ctrl+L` | Заблокувати вікно |
-| `Ctrl+S` | Зберегти |
-| `Ctrl+Z`, `Ctrl+Y` | Скасувати або повторити зміну |
-| `F` | Вмістити весь граф у вікно |
-| `+`, `-` | Змінити масштаб |
-| `Delete`, `Backspace` | Видалити вибране |
-| `Esc` | Вийти з режиму з’єднання й зняти виділення |
+| `Ctrl+L` | Lock the window |
+| `Ctrl+S` | Save |
+| `Ctrl+Z`, `Ctrl+Y` | Undo or redo |
+| `F` | Fit the graph to the window |
+| `+`, `-` | Zoom in or out |
+| `Delete`, `Backspace` | Remove the selection |
+| `Esc` | Leave connection mode and clear the selection |
 
-Автозбереження спрацьовує через 1,25 с після останньої зміни. Навіть якщо його вимкнути, програма збереже граф перед експортом, додаванням файлів або переходом до іншої справи.
+Autosave runs 1.25 seconds after your last edit. Even with autosave off, Link Graph saves before you export, attach a file or switch cases.
 
-У разі конфлікту версій завантажте JSON із власними змінами, перш ніж оновити сторінку. Щоб повернутися до попереднього стану, відкрийте **Історію версій** і натисніть **Відновити**. У списку з’явиться нова версія, а старі залишаться доступними.
+If two edits conflict, download the recovery JSON before reloading. To go back to an earlier save, open **Revision history** and click **Restore**. This adds a new revision and keeps the previous ones.
 
 </details>
 
-## Як перенести справи на інший комп’ютер
+## Moving to another computer
 
-Встановлена програма й Portable користуються однією базою. Якщо скопіювати лише папку Portable, справи залишаться на старому комп’ютері.
+The installed and portable builds share a database. Copying the Portable folder alone leaves your cases on the old machine.
 
-Для однієї справи виберіть **Експорт → Зашифрована справа (.lgcase)**. Задайте окремий пароль архіву. Файл містить поточну версію з профілями, гіпотезами й активними вкладеннями. Натисніть **Імпорт** на іншому комп’ютері. Програма створить копію з новою історією, захищену паролем архіву.
+For one case, choose **Export → Encrypted case (.lgcase)**. Set a separate archive password. The file contains the current snapshot including profiles, hypotheses and active attachments. Choose **Import** on the other computer. The copy starts a fresh revision history and uses the archive password for protection.
 
-**ZIP та JSON не мають пароля.** У ZIP є вкладення, а в JSON тільки дані графа, включно з фото профілів. Обидва формати імпортуються без шифрування.
+**ZIP and JSON exports are unencrypted.** ZIP includes attachments. JSON includes profile pictures but omits separate file contents. Both import as unprotected cases.
 
-Для всієї бази відкрийте **Резервна копія бази → Зашифрована копія всієї бази**. Файл `.lgbackup` містить усі справи, історію, вкладення й налаштування. Виберіть **Розпакувати .lgbackup**, введіть пароль архіву та збережіть отриманий SQLite окремо. Він зберігає паролі окремих справ. Відкрита база не перезаписується. Обидва зашифровані формати мають обмеження 256 МіБ.
+For a complete database, choose **Back up database → Encrypt entire database backup**. The `.lgbackup` file includes all cases, revisions, attachments and settings. Select **Unpack .lgbackup**, enter the archive password and save the recovered SQLite file separately. Individual case passwords still apply. The live database is left untouched. Both encrypted formats have a 256 MiB limit.
 
 <details>
-<summary>Де лежить база і як відновити її з копії</summary>
+<summary>Database location and restore instructions</summary>
 
-За замовчуванням файл бази лежить у `%LOCALAPPDATA%\LinkGraph\linkgraph-v2.sqlite3` на Windows і в `~/.local/share/LinkGraph/linkgraph-v2.sqlite3` на Linux та macOS. Іншу папку можна задати через `LINK_GRAPH_HOME`.
+The default path is `%LOCALAPPDATA%\LinkGraph\linkgraph-v2.sqlite3` on Windows and `~/.local/share/LinkGraph/linkgraph-v2.sqlite3` on Linux and macOS. Set `LINK_GRAPH_HOME` to use a different directory.
 
-Якщо в базі є справи, під час першого запуску за добу програма створює копію в папці `backups`. Вона зберігає сім останніх щоденних копій і всі ручні. Видалення справи не зачіпає попередні копії.
+On the first launch each day, Link Graph saves a copy in `backups` if there are any cases. It keeps seven daily copies and all manual backups. Deleting a case leaves earlier backups intact.
 
-Перед відновленням закрийте Link Graph. Збережіть поточну базу окремо й покладіть копію на її місце під назвою `linkgraph-v2.sqlite3`.
+To restore a backup, close Link Graph and move the current database somewhere safe. Copy the backup into the data directory as `linkgraph-v2.sqlite3`.
 
 </details>
 
-## Звіти й обмеження
+## Reports and limits
 
-Олівець біля назви справи відкриває поля для опису й висновків. Звіт можна зберегти у PDF, DOCX або HTML. Назви полів у звітах англійською. CSV підійде для таблиць, PNG для зображення, а GraphML для роботи в іншому редакторі графів.
+Click the pencil beside the case name to add a description and conclusions. PDF, DOCX and HTML reports use English headings. Export a CSV for a spreadsheet, a PNG for an image or GraphML to open the graph in another editor.
 
-У вікні експорту виберіть **Приховати персональні дані**. У звіті залишиться лише схема з пронумерованими вузлами та напрямками зв’язків. Перед публікацією перевірте, чи неможливо впізнати справу за самою схемою.
+Select **Hide personal data** in the export window to keep only numbered nodes and their connections. Check whether the graph pattern itself could identify the case before sharing.
 
-В одній справі може бути до 10 000 вузлів, 30 000 зв’язків, 10 000 подій і 200 власних типів. Ліміт на вкладення або JSON становить 25 МіБ. Під час імпорту ZIP загальний розмір розпакованих файлів не має перевищувати 256 МіБ.
+A case can have up to 10,000 nodes, 30,000 connections, 10,000 events and 200 custom types. Each attachment or JSON document can be up to 25 MiB. ZIP imports are limited to 256 MiB after extraction.
 
-## Як перенести дані з 1.0
+## Migrate from 1.0
 
-Закрийте стару версію та скопіюйте всю папку разом із `cases`, `evidence`, `project.json` і `link_graph.db`. У папці з новим `LinkGraph.exe` відкрийте PowerShell і вкажіть шлях до копії.
+Close the old app and copy the entire workspace, including `cases`, `evidence`, `project.json` and `link_graph.db`. Open PowerShell beside the new `LinkGraph.exe` and point it to your copy.
 
 ```powershell
 .\LinkGraph.exe --migrate "C:\Projects\Link-Graph-v1"
 ```
 
-Імпортер переносить коментарі та файли, на які посилаються вузли. З `project.json` він створює окрему справу. Повторний запуск із тим самим шляхом пропускає вже перенесені справи.
+The importer brings over comments and files referenced by nodes. It imports `project.json` as a separate case. Running the command again with the same path skips cases it already imported.
 
-У версії 1.0 різні справи могли перезаписати файли з однаковими назвами. Після імпорту перевірте вкладення й журнал `%LOCALAPPDATA%\LinkGraph\migration.log`.
+Version 1.0 could overwrite files that shared a name across cases. Check the attachments and read `%LOCALAPPDATA%\LinkGraph\migration.log` after the import.
 
-## Мережеві запити
+## Network access
 
-Під час пошуку Link Graph передає нік або електронну адресу до GitHub. За потреби можна задати `GITHUB_TOKEN`. Доменні імена програма перевіряє через DNS. Коли ви запитуєте метадані сторінки, Link Graph звертається до вказаного сайту.
+Username and email searches go to GitHub. You can set `GITHUB_TOKEN` if needed. Domain lookups use DNS. When you request page metadata, Link Graph contacts the site you specify.
 
-Карта завантажує межі країн і назви міст з [локальних файлів](static/atlas/LICENSES.txt). Перед тим як комусь передати справу, перегляньте вкладення та коментарі. [Політика конфіденційності](PRIVACY.md)
+The map reads boundaries and city names from [local files](static/atlas/LICENSES.txt). Review attachments and comments before sharing a case. [Privacy policy](PRIVACY.md)
 
-## Запуск з коду
+## Run from source
 
 [![Tests](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/tests.yml/badge.svg?branch=desktop-v2)](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/tests.yml)
 [![Windows Desktop](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/desktop.yml/badge.svg?branch=desktop-v2)](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/desktop.yml)
@@ -158,9 +160,9 @@ git clone https://github.com/Liubomyr2006/Link-Graph.git
 cd Link-Graph
 ```
 
-На Windows із Python 3.12 x64 запустіть `Start.cmd` для окремого вікна або `.\start.ps1 -Browser` для браузера. Скрипт сам встановить залежності.
+On Windows with Python 3.12 x64, run `Start.cmd` for the desktop app or `.\start.ps1 -Browser` for browser mode. The script installs the dependencies.
 
-На Linux і macOS для запуску в браузері підійде Python 3.12, 3.13 або 3.14.
+On Linux and macOS, use Python 3.12, 3.13 or 3.14 to run the browser version.
 
 ```bash
 python3 -m venv .venv
@@ -169,9 +171,9 @@ python -m pip install -r requirements.txt
 python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-У браузері відкрийте [127.0.0.1:8000](http://127.0.0.1:8000). У сервера немає автентифікації. Не відкривайте порт у зовнішню мережу.
+Open [127.0.0.1:8000](http://127.0.0.1:8000) in your browser. There is no server-wide login. Keep it on the loopback interface.
 
-[Тести й збірка](CONTRIBUTING.md) · [Архітектура](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Зміни](CHANGELOG.md) · [Безпека](SECURITY.md) · [MIT](LICENSE)
+[Tests and builds](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [MIT](LICENSE)
 
 ## Code signing policy
 

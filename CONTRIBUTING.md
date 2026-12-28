@@ -1,6 +1,6 @@
 # Working on Link Graph
 
-For a browser session on Windows, run `.\start.ps1 -Browser` from the repository root. Use `Start.cmd` to check the same change in WebView2. The [source setup](README.en.md#run-from-source) also covers Linux and macOS.
+For a browser session on Windows, run `.\start.ps1 -Browser` from the repository root. Use `Start.cmd` to check the same change in WebView2. The [source setup](README.md#run-from-source) also covers Linux and macOS.
 
 The app opens your usual case database by default. To work with a separate copy on Windows, point `LINK_GRAPH_HOME` at a test directory before starting the app.
 
