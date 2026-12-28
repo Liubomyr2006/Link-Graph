@@ -1,6 +1,6 @@
 # <img src="static/mark.svg" width="32" height="32" alt=""> Link Graph 0.3.0 Desktop
 
-[Українська](README.md) · [Previous release v2.0.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v2.0.0) · [Run from source](#run-from-source)
+[Українська](README.md) · [Release v0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Run from source](#run-from-source)
 
 Version 0.3.0 follows 2.4.0 under a new numbering scheme. Back up your database before upgrading. Older builds cannot read all new fields.
 
@@ -12,11 +12,11 @@ Each case has its own graph, files and revision history. Everything stays in a l
 
 ## Windows 10 and 11 (x64)
 
-Sign in to GitHub, open the latest successful [Windows Desktop build](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/desktop.yml?query=branch%3Adesktop-v2) for 0.3.0 and download **Artifacts → LinkGraph-Windows-x64**. Extract the archive and run `LinkGraph-0.3.0-Setup-x64.exe` to install. For Portable, extract the inner ZIP and run `LinkGraph\LinkGraph.exe`. Keep the `_internal` folder next to the executable.
+Download and run the [installer](https://github.com/Liubomyr2006/Link-Graph/releases/download/v0.3.0/LinkGraph-0.3.0-Setup-x64.exe). For [Portable](https://github.com/Liubomyr2006/Link-Graph/releases/download/v0.3.0/LinkGraph-0.3.0-Portable-x64.zip), extract the entire archive and run `LinkGraph\LinkGraph.exe`. Keep the `_internal` folder next to the executable.
 
 Both builds include Python. If the window won’t open, check that [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) is installed and look for `%LOCALAPPDATA%\LinkGraph\startup.log`.
 
-The standard GitHub Actions builds are **unsigned**. Open PowerShell in the extracted folder and compare each hash with its entry in `SHA256SUMS.txt`.
+Both v0.3.0 downloads are **unsigned**. Open PowerShell in your downloads folder and compare each hash with its entry in [SHA256SUMS.txt](https://github.com/Liubomyr2006/Link-Graph/releases/download/v0.3.0/SHA256SUMS.txt).
 
 ```powershell
 Get-FileHash .\LinkGraph-0.3.0-* -Algorithm SHA256

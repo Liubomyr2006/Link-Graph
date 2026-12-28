@@ -1,6 +1,6 @@
 # <img src="static/mark.svg" width="32" height="32" alt=""> Link Graph 0.3.0 Desktop
 
-[English](README.en.md) · [Архів v2.0.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v2.0.0) · [Запуск з коду](#запуск-з-коду)
+[English](README.en.md) · [Реліз v0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Запуск з коду](#запуск-з-коду)
 
 Версія 0.3.0 продовжує розробку після 2.4.0 з новою нумерацією. Перед оновленням зробіть резервну копію. Попередні версії не підтримують нові поля справи.
 
@@ -12,11 +12,11 @@
 
 ## Windows 10 і 11 (x64)
 
-Увійдіть у GitHub, відкрийте останню успішну [збірку Windows Desktop](https://github.com/Liubomyr2006/Link-Graph/actions/workflows/desktop.yml?query=branch%3Adesktop-v2) для 0.3.0 і завантажте **Artifacts → LinkGraph-Windows-x64**. Розпакуйте архів. Для встановлення запустіть `LinkGraph-0.3.0-Setup-x64.exe`. Для Portable розпакуйте також вкладений ZIP і запустіть `LinkGraph\LinkGraph.exe`. Залиште папку `_internal` поруч із програмою.
+Завантажте [інсталятор](https://github.com/Liubomyr2006/Link-Graph/releases/download/v0.3.0/LinkGraph-0.3.0-Setup-x64.exe) та запустіть його. Якщо обрали [Portable](https://github.com/Liubomyr2006/Link-Graph/releases/download/v0.3.0/LinkGraph-0.3.0-Portable-x64.zip), розпакуйте весь архів і запустіть `LinkGraph\LinkGraph.exe`. Залиште папку `_internal` поруч із програмою.
 
 Python уже є в обох збірках. Якщо вікно не відкривається, перевірте, чи встановлено [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Журнал запуску можна знайти в `%LOCALAPPDATA%\LinkGraph\startup.log`.
 
-Збірки GitHub Actions **без цифрового підпису**. У папці з розпакованими файлами відкрийте PowerShell і порівняйте хеші з `SHA256SUMS.txt`.
+Обидві збірки v0.3.0 **без цифрового підпису**. Відкрийте PowerShell у папці завантажень і порівняйте хеш файлу з відповідним записом у [SHA256SUMS.txt](https://github.com/Liubomyr2006/Link-Graph/releases/download/v0.3.0/SHA256SUMS.txt).
 
 ```powershell
 Get-FileHash .\LinkGraph-0.3.0-* -Algorithm SHA256
