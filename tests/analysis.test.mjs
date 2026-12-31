@@ -153,3 +153,83 @@ test("removing a referenced event keeps the evidence for manual review", () => {
   assert.deepEqual(node.profile.organization_ids, []);
   assert.deepEqual(fact, { text: "Photograph", node_id: "n", event_id: null, verdict: "pending" });
 });
+
+import { mergeNodes, promote, recordScan, similar } from "../static/modules/records.js";
+
+test("merging a profile retains evidence, links, claims and timeline references", () => {
+  const d = {
+    nodes: ["a", "b", "c"].map((id) => ({
+      id,
+      label: id,
+      data: { source: id },
+      profile: { contacts: [id], documents: [], organization_ids: [] },
+    })),
+    edges: [
+      { id: "old", source: "b", target: "a" },
+      { id: "keep", source: "b", target: "c" },
+    ],
+    comments: [{ node_id: "b" }],
+    hypotheses: [{ facts: [{ node_id: "b", text: "test" }] }],
+    notes: { a: "one", b: "two" },
+    roles: [{ owner: "b", company: "c" }],
+    claims: [{ subject: "b" }],
+    events: [{ nodes: ["a", "b"], starts: ["old", "keep"], ends: [] }],
+    dismissed: [["b", "c"]],
+  };
+  assert.equal(mergeNodes(d, "b", "c"), false);
+  assert.equal(mergeNodes(d, "a", "b"), true);
+  assert.deepEqual(d.events[0], { nodes: ["a"], starts: ["keep"], ends: [] });
+  assert.equal(d.edges[0].source, "a");
+  assert.deepEqual(d.nodes[0].profile.contacts, ["a", "b"]);
+  assert.equal(d.hypotheses[0].facts[0].node_id, "a");
+  assert.equal(d.comments[0].node_id, "a");
+  assert.equal(d.roles[0].owner, "a");
+  assert.equal(d.claims[0].subject, "a");
+  assert.match(d.notes.a, /two/);
+  assert.deepEqual(d.dismissed, []);
+});
+
+test("repeated scans preserve user edits and source references", () => {
+  const d = {
+    nodes: [{ id: "f", label: "test.pdf", data: { file_id: "abc" } }],
+    edges: [],
+    events: [],
+    scans: {},
+    notes: {},
+  };
+  const scan = {
+    valid: true,
+    at: "2026-03-01T10:00",
+    format: "PDF",
+    meta: {},
+    mentions: [{ kind: "person", where: "p.2", value: "Sample Name", excerpt: "Sample Name here" }],
+  };
+  recordScan(d, "f", scan);
+  d.events[0].at = "2026-03-01T09:00";
+  recordScan(d, "f", { ...scan, at: "2026-03-01T12:00" });
+  assert.equal(d.events.length, 1);
+  assert.equal(d.events[0].at, "2026-03-01T09:00");
+  for (let i = 0; i < 2; i++) promote(d, [{ id: "f", index: 0 }]);
+  assert.equal(d.nodes.length, 2);
+  assert.equal(d.nodes[1].data.source, "test.pdf · p.2");
+  assert.equal(d.edges[0].source, "f");
+  assert.equal(d.notes[d.nodes[1].id], "Sample Name here");
+});
+
+test("exact duplicate and low-distance image are different signals", () => {
+  const first = {
+    sha: "1",
+    fingerprint: "0000000000000001",
+    valid: true,
+    meta: { brightness: "80" },
+  };
+  const { pairs } = similar({
+    a: first,
+    b: first,
+    c: { ...first, sha: "3", fingerprint: "0000000000000003" },
+  });
+  assert.deepEqual(pairs, [
+    ["a", "b", 0, true],
+    ["a", "c", 1, false],
+  ]);
+});

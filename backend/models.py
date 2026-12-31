@@ -1,3 +1,4 @@
+from backend.records import Claim, Role, Scan, Transfer
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -104,6 +105,7 @@ class EntityType(Model):
 
 
 class Event(Model):
+    trust: int | None = Field(default=None, ge=0, le=100)
     id: Key
     title: Title
     at: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$")
@@ -219,6 +221,11 @@ class Comment(Model):
 
 
 class Document(Graph):
+    transfers: list[Transfer] = Field(default_factory=list, max_length=30000)
+    roles: list[Role] = Field(default_factory=list, max_length=10000)
+    claims: list[Claim] = Field(default_factory=list, max_length=10000)
+    scans: dict[Key, Scan] = Field(default_factory=dict, max_length=10000)
+    dismissed: list[tuple[Key, Key]] = Field(default_factory=list, max_length=10000)
     hypotheses: list[Hypothesis] = Field(default_factory=list, max_length=1000)
     name: Title
     description: str = ""
@@ -248,6 +255,15 @@ class Document(Graph):
                 ):
                     raise ValueError("Unknown property")
         nodes = {n.id for n in self.nodes}
+        for rows in (self.transfers, self.roles, self.claims):
+            if len({r.id for r in rows}) != len(rows):
+                raise ValueError("Duplicate record")
+        if (
+            any(r.owner not in nodes or r.company not in nodes for r in self.roles)
+            or any(c.subject not in nodes for c in self.claims)
+            or not self.scans.keys() <= nodes
+        ):
+            raise ValueError("Missing record target")
         edges = {e.id for e in self.edges}
         events = {e.id for e in self.events}
         if len({h.id for h in self.hypotheses}) != len(self.hypotheses):
@@ -279,6 +295,13 @@ class Change(Model):
     document: Document
     action: Literal[
         "edit",
+        "merge",
+        "scan",
+        "extract",
+        "statement",
+        "claim",
+        "ownership",
+        "dismiss",
         "move",
         "delete",
         "link",

@@ -52,6 +52,7 @@ function eventForm(doc, item, coords, save) {
       field("lat", coords?.lat ?? values.lat ?? "", "number", 'min="-90" max="90" step="any"') +
       field("lon", coords?.lon ?? values.lon ?? "", "number", 'min="-180" max="180" step="any"') +
       "</div>" +
+      field("trust", values.trust ?? "", "number", 'min="0" max="100"') +
       area("note", values.note) +
       (nodeRows
         ? `<details class="targets"><summary>${t("nodes")} · ${selected.size}</summary><div>${nodeRows}</div></details>`
@@ -70,6 +71,7 @@ function eventForm(doc, item, coords, save) {
         id: item?.id || crypto.randomUUID(),
         title: f.eventName.trim(),
         at: f.at,
+        trust: f.trust === "" ? null : +f.trust,
         place: f.place.trim(),
         note: f.note,
         lat: f.lat === "" ? null : +f.lat,
@@ -262,7 +264,7 @@ export function createExplorer(g, getDoc, change) {
     <div class="scrub"><div class="row">${btn("prevStep", "skip-back")}<span id="playControl">${btn("play", "play")}</span>${btn("nextStep", "skip-forward")}<span id="stepDate"></span><span class="grow"></span><small id="stepIndex"></small></div><input id="position" type="range" min="0" max="${events.length}" step="1" aria-label="${t("chronology")}"></div></div>`;
     $("#position").oninput = (e) => choose(+e.target.value);
     stage = map
-      ? createAtlas($("#scene"), events, (coords) => edit(null, coords), choose)
+      ? createAtlas($("#scene"), events, (coords) => edit(null, coords), choose, doc)
       : replay($("#scene"), g, doc, events);
     render(step, false);
   }

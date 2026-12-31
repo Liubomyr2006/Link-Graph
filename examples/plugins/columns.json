@@ -1,0 +1,12 @@
+{
+  "name": "Statement columns",
+  "permission": "statement.columns",
+  "fields": {
+    "Дата платежу": "day",
+    "Дебет рахунку": "sender",
+    "Кредит рахунку": "recipient",
+    "Сума переказу": "amount",
+    "Код валюти": "currency",
+    "ID платежу": "reference"
+  }
+}

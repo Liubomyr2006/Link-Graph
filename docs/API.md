@@ -72,3 +72,19 @@ On HTTP 409, check `detail`. A conflict requires reading the latest revision and
 - `POST /api/link-meta` accepts `{"url":"https://example.com/"}`. Only direct public HTTP(S) pages on default ports are supported.
 
 Lookup responses never write to a case. The client merges results before saving. Version 1 global project, evidence and report URLs were removed.
+
+## Investigation
+
+Use the same case session header and revision as for editing a case. All paths below start with /api/cases/{cid}. For an encrypted case a missing or expired session returns 423.
+
+| Method | Path | Input |
+| --- | --- | --- |
+| POST | /lab/statement | Multipart rev, file and optional plugins JSON array. Returns valid rows and invalid row numbers. |
+| POST | /lab/scan | JSON rev, nodes (up to 20 attachment node IDs), offset in minutes and optional plugins array. |
+| GET | /lab/matches | rev |
+| GET | /lab/finance | rev, optional start, end and currency |
+| GET | /lab/corporate | rev, at (YYYY-MM-DD) and optional root node ID |
+| GET | /lab/conflicts | rev and optional speed in km/h |
+| GET | /audit | optional offset. Verifies the log and returns up to 100 newest entries from that offset. |
+
+Analysis requests return previews. Persist reviewed changes with the case PUT and its original rev. The document includes transfers, roles, claims, scans and dismissed pairs. See [field definitions](../backend/records.py) and the [investigation guide](INVESTIGATION.md).

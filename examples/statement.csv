@@ -1,0 +1,5 @@
+date,from,to,amount,currency,id
+2026-03-01,Company A,Company B,50000,EUR,INV-001
+2026-03-02,Company B,Company C,49500,EUR,INV-002
+2026-03-03,Company C,Company A,48900,EUR,INV-003
+2026-03-04,Company A,Company C,230.45,USD,INV-004

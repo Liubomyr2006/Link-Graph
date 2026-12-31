@@ -16,7 +16,7 @@ export async function mapData() {
   await cityList();
 }
 
-export function createAtlas(holder, events, add, select) {
+export function createAtlas(holder, events, add, select, doc) {
   const tile = L.map(holder, {
     zoomControl: false,
     preferCanvas: true,
@@ -39,6 +39,14 @@ export function createAtlas(holder, events, add, select) {
     .filter((x) => x.event.lat != null);
   const points = routePoints(events);
   const bounds = L.latLngBounds(points);
+  for (const [id, s] of Object.entries(doc.scans || {})) {
+    if (s.at || s.lat == null || s.lon == null || !s.valid) continue;
+    const pos = [s.lat, s.lon];
+    bounds.extend(pos);
+    L.circleMarker(pos, { radius: 7, color: "#20a78b", fillOpacity: 0.8 })
+      .addTo(tile)
+      .bindTooltip(esc(doc.nodes.find((n) => n.id === id)?.label));
+  }
   let region = null;
   function paint() {
     const center = tile.getCenter().lng;
@@ -90,7 +98,7 @@ export function createAtlas(holder, events, add, select) {
     }
   }
   function fit() {
-    if (points.length) tile.fitBounds(bounds, { padding: [70, 70], maxZoom: 7, animate: false });
+    if (bounds.isValid()) tile.fitBounds(bounds, { padding: [70, 70], maxZoom: 7, animate: false });
     else tile.setView([47, 16], 3);
   }
   fit();

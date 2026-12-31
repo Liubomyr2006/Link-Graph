@@ -1,3 +1,4 @@
+import { lab } from "./modules/lab.js";
 import { profiles } from "./modules/profiles.js";
 import { hypotheses } from "./modules/hypotheses.js";
 import { insights } from "./modules/insights.js";
@@ -265,6 +266,8 @@ function adopt(data) {
   view = data;
   resetIdle();
   doc = structuredClone(view.document);
+  for (const key of ["roles", "claims", "dismissed", "transfers"]) doc[key] ??= [];
+  doc.scans ??= {};
   doc.hypotheses ??= [];
   doc.types ??= [];
   doc.events ??= [];
@@ -341,6 +344,7 @@ async function workspace(data) {
     btn("profiles", "user", "profiles") +
     btn("hypotheses", "search", "hypotheses") +
     btn("insights", "chart-column", "analysis") +
+    btn("lab", "briefcase", "lab") +
     '<span class="grow"></span>' +
     btn("entityTypes", "shapes", "entityTypes") +
     (view.protected
@@ -656,17 +660,58 @@ function fileDialog() {
       if (f.url && !/^https?:\/\/\S+$/i.test(f.url)) throw Error(t("invalid"));
       await locked(async () => {
         if (files.length) {
-          const data = new FormData();
-          for (const file of files)
-            data.append("files", file, file.webkitRelativePath || file.name);
-          if (folder.length) data.append("folder", folder[0].webkitRelativePath.split("/")[0]);
-          data.append("rev", view.rev);
-          data.append("source", f.source);
-          parents.forEach((p) => data.append("targets", p));
-          adopt(await api(url() + "/files", "POST", data));
-          g.set(doc, [], true);
-          items();
-          inspect();
+          const batches = [];
+          let bytes = 0;
+          for (const file of files) {
+            if (file.size > 25 * 1024 ** 2) throw Error(t("sizeError"));
+            if (
+              !batches.length ||
+              bytes + file.size > 96 * 1024 ** 2 ||
+              batches.at(-1).length >= 500
+            ) {
+              batches.push([]);
+              bytes = 0;
+            }
+            batches.at(-1).push(file);
+            bytes += file.size;
+          }
+          let targets = parents,
+            completed = 0;
+          const progress = document.createElement("progress");
+          progress.max = files.length;
+          progress.value = 0;
+          form.append(progress);
+          try {
+            for (const batch of batches) {
+              if (!form.isConnected || !$("#dialog").open) break;
+              const data = new FormData();
+              for (const file of batch)
+                data.append("files", file, file.webkitRelativePath || file.name);
+              if (folder.length && !completed)
+                data.append("folder", folder[0].webkitRelativePath.split("/")[0]);
+              data.append("rev", view.rev);
+              data.append("source", f.source);
+              targets.forEach((p) => data.append("targets", p));
+              const count = doc.nodes.length;
+              adopt(await api(url() + "/files", "POST", data));
+              if (folder.length && !completed) targets = [doc.nodes[count].id];
+              completed += batch.length;
+              progress.value = completed;
+            }
+          } catch (error) {
+            if (completed) {
+              form.elements.files.value = form.elements.folder.value = "";
+              throw Error(
+                error.message + " · " + t("saved") + " " + completed + "/" + progress.max,
+              );
+            }
+            throw error;
+          } finally {
+            progress.remove();
+            g.set(doc, [], true);
+            items();
+            inspect();
+          }
         }
         if (f.url) {
           change("add", () => {
@@ -886,6 +931,28 @@ async function run(k, v) {
       return profiles(doc, change, node(v) || current(), (id) =>
         explorer.show("chronology", ordered(doc).findIndex((e) => e.id === id) + 1),
       );
+    }
+    if (k === "lab") {
+      explorer.close();
+      await locked(async () => {
+        const path = url();
+        lab(
+          { ...view, document: doc },
+          async (document, action, rev) => {
+            if (busy || path !== url() || rev !== view.rev) throw Error(t("conflict"));
+            await locked(async () => {
+              const next = await api(path, "PUT", { document, action, rev });
+              adopt(next);
+              g.set(doc, [], true);
+              items();
+              inspect();
+            });
+            return { ...view, document: doc };
+          },
+          run,
+        );
+      });
+      return;
     }
     if (k === "protect")
       return modal(

@@ -1,0 +1,119 @@
+{
+  "name": "Ownership / 01",
+  "description": "Fictional practice case",
+  "nodes": [
+    {
+      "id": "0",
+      "label": "Person A",
+      "type": "profile"
+    },
+    {
+      "id": "1",
+      "label": "Holding GmbH",
+      "type": "profile"
+    },
+    {
+      "id": "2",
+      "label": "Company GmbH",
+      "type": "profile"
+    },
+    {
+      "id": "3",
+      "label": "Logistics GmbH",
+      "type": "profile"
+    },
+    {
+      "id": "4",
+      "label": "Олександр Коваленко",
+      "type": "profile"
+    },
+    {
+      "id": "5",
+      "label": "Alexander Kovalenko",
+      "type": "profile"
+    },
+    {
+      "id": "6",
+      "label": "A. Kovalenko",
+      "type": "profile"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge0",
+      "source": "0",
+      "target": "1",
+      "relation": "owns",
+      "label": "60%"
+    },
+    {
+      "id": "edge1",
+      "source": "1",
+      "target": "2",
+      "relation": "owns",
+      "label": "80%"
+    },
+    {
+      "id": "edge2",
+      "source": "2",
+      "target": "3",
+      "relation": "owns",
+      "label": "50%"
+    }
+  ],
+  "roles": [
+    {
+      "id": "role0",
+      "owner": "0",
+      "company": "1",
+      "role": "owner",
+      "share": "60",
+      "source": "Demo register",
+      "start": "2026-01-01"
+    },
+    {
+      "id": "role1",
+      "owner": "1",
+      "company": "2",
+      "role": "owner",
+      "share": "80",
+      "source": "Demo register",
+      "start": "2026-01-01"
+    },
+    {
+      "id": "role2",
+      "owner": "2",
+      "company": "3",
+      "role": "owner",
+      "share": "50",
+      "source": "Demo register",
+      "start": "2026-01-01"
+    }
+  ],
+  "events": [
+    {
+      "id": "event0",
+      "title": "Berlin",
+      "place": "Berlin",
+      "lat": 52.52,
+      "lon": 13.405,
+      "nodes": [
+        "4"
+      ],
+      "at": "2026-03-01T14:00",
+      "trust": 80
+    },
+    {
+      "id": "event1",
+      "title": "Paris",
+      "place": "Paris",
+      "lat": 48.857,
+      "lon": 2.352,
+      "nodes": [
+        "4"
+      ],
+      "at": "2026-03-01T14:20",
+      "trust": 70
+    }
+  ]
+}

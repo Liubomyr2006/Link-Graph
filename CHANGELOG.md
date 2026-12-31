@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+- Added a case investigation panel for file metadata, linked text excerpts, duplicate review and manual entity merging.
+- Added statement previews for CSV, XLSX and OFX, directed financial flows and time-ordered cycle detection.
+- Added dated corporate roles, indirect holdings, claim comparisons and travel checks.
+- Added a case audit log and permission-based JSON plugins. See the [guide](docs/INVESTIGATION.md) for examples and limits.
+- Back up the database before upgrading. Older versions cannot edit the new case fields.
+
 ## 0.3.0
 
 This build follows 2.4.0 with a reset version number. Back up the database before upgrading.

@@ -369,7 +369,7 @@ def graphml(doc):
 def report(view, fmt):
     doc = view["document"]
     title = doc["name"]
-    info = f"Link Graph 0.3.0   /   {view['updated']}   /   v{view['rev']}"
+    info = f"Link Graph 0.4.0   /   {view['updated']}   /   v{view['rev']}"
     if fmt == "graphml":
         return graphml(doc)
     if fmt == "csv":

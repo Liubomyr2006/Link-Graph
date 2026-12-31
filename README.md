@@ -1,10 +1,10 @@
-# <img src="static/mark.svg" width="32" height="32" alt=""> Link Graph 0.3.0 Desktop
+# <img src="static/mark.svg" width="32" height="32" alt=""> Link Graph Desktop
 
 **English** · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
 [Release v0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Run from source](#run-from-source)
 
-Version 0.3.0 follows 2.4.0 under a new numbering scheme. Back up your database before upgrading. Older builds cannot read all new fields.
+**0.4.0 is available from source.** Open **Investigation** in a case to review documents, compare profiles, trace transfers, calculate ownership and check the audit log. See the [guide and sample files](docs/INVESTIGATION.md). The Windows downloads below are for 0.3.0. Back up your database before switching versions.
 
 Link Graph lets you map an investigation as you work. Connect a profile to a repository or attach a document to a domain it mentions. If you’re still checking a lead, mark the connection as *Possible*. It appears as a dashed line on the graph.
 

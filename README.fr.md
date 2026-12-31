@@ -1,10 +1,10 @@
-# <img src="static/mark.svg" width="32" height="32" alt=""> Link Graph 0.3.0 Desktop
+# <img src="static/mark.svg" width="32" height="32" alt=""> Link Graph Desktop
 
 [English](README.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · **Français**
 
 [Version 0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Exécuter depuis les sources](#exécuter-depuis-les-sources)
 
-La version 0.3.0 succède à la version 2.4.0 à la suite d’un changement de numérotation. Sauvegardez votre base de données avant la mise à jour. Les anciennes versions ne savent pas lire certains des nouveaux champs.
+**La version 0.4.0 est disponible à partir des sources.** Ouvrez **Enquête** pour examiner les documents, comparer les profils, suivre les virements, calculer les participations et consulter le journal. [Guide et exemples en anglais](docs/INVESTIGATION.md). Les téléchargements Windows ci-dessous correspondent à la version 0.3.0. Sauvegardez la base avant de changer de version.
 
 Avec Link Graph, vous pouvez représenter les liens entre les éléments d’une enquête au fil de vos recherches. Reliez un profil à un dépôt ou joignez à un nom de domaine un document qui le mentionne. Si un lien reste à confirmer, choisissez *Possible*. Il apparaîtra en pointillés sur le graphe.
 

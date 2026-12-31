@@ -416,3 +416,116 @@ def test_investigation_workflow(tmp_path):
         page.wait_for_selector("#screen", state="hidden")
         assert not errors, errors
         browser.close()
+
+
+def test_investigation_lab(tmp_path, monkeypatch):
+    playwright = pytest.importorskip("playwright.sync_api")
+    monkeypatch.setenv("LINK_GRAPH_HOME", str(tmp_path))
+    from app import create_app
+    from desktop import local_server
+    from backend.evidence import attach
+    from test_lab import CSV, photo
+
+    app = create_app(tmp_path)
+    store = app.state.store
+    c = store.create(
+        dict(
+            name="Review",
+            nodes=[
+                dict(id=k, type="profile", label=v)
+                for k, v in zip(
+                    "ABCD",
+                    ["Alexander Kovalenko", "Олександр Коваленко", "Index", "Studio"],
+                )
+            ],
+            edges=[],
+        )
+    )
+    attach(
+        store,
+        c["id"],
+        1,
+        [("scan.jpg", photo()), ("test.txt", b"alex@example.org\nInvoice ID: 456\n")],
+        [],
+        "",
+        "",
+    )
+    errors = []
+    with local_server(app) as url, playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("BROWSER_BIN"))
+        page = browser.new_page(viewport={"width": 1360, "height": 820})
+        page.set_default_timeout(6000)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("dialog", lambda d: d.accept())
+        page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+        page.goto(url)
+        page.locator('[data-action="open"]').first.click()
+        page.locator('[data-action="lab"]').click()
+
+        def ready():
+            page.wait_for_selector("#lab:not([inert]) #labBody h2")
+            assert not errors
+
+        def tab(v):
+            page.locator(f'[data-lab=tab][data-ref="{v}"]').click()
+            ready()
+
+        def hit(v):
+            page.locator(f'[data-lab="{v}"]').first.click()
+            ready()
+
+        def doc():
+            return store.get(c["id"])["document"]
+
+        ready()
+        tab("plugins")
+        page.set_input_files(
+            "[name=manifest]",
+            {
+                "name": "invoice.json",
+                "mimeType": "application/json",
+                "buffer": b'{"name":"Invoice","permission":"document.text","fields":{"ID":"Invoice ID:"}}',
+            },
+        )
+        hit("grant")
+        tab("files")
+        hit("scan")
+        assert len(doc()["events"]) == 1
+        assert doc()["events"][0]["lat"] == 52.5
+        tab("mentions")
+        assert "456" in page.inner_text("#labBody")
+        hit("all")
+        hit("add")
+        assert len(doc()["nodes"]) == 8
+        tab("matches")
+        hit("merge")
+        assert len(doc()["nodes"]) == 7
+        tab("finance")
+        page.set_input_files(
+            "[name=statement]",
+            {"name": "bank.csv", "mimeType": "text/csv", "buffer": CSV},
+        )
+        hit("parse")
+        hit("import")
+        assert len(doc()["transfers"]) == 4
+        hit("draw")
+        page.wait_for_selector("#flowEUR canvas")
+        tab("corporate")
+        page.select_option("[name=owner]", "A")
+        page.select_option("[name=company]", "C")
+        page.fill("[name=share]", "60")
+        page.fill("[name=source]", "Register")
+        hit("role")
+        assert len(doc()["roles"]) == 1
+        page.wait_for_selector("#ownership canvas")
+        tab("conflicts")
+        for year in ("1990", "2000"):
+            page.locator("#lab details summary").first.click()
+            page.fill("[name=value]", year)
+            page.fill("#lab [name=source]", "Profile " + year)
+            hit("claim")
+        assert "1990 / 2000" in page.inner_text("#labBody")
+        tab("audit")
+        assert "merge" in page.inner_text("#labBody")
+        assert not errors
+        browser.close()

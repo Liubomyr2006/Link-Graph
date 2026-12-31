@@ -3,7 +3,9 @@ const lang = Object.hasOwn(languages, localStorage.language) ? localStorage.lang
 document.documentElement.lang = lang;
 const col = Object.keys(languages).indexOf(lang) + 1;
 const labels = new Map(
-  `profiles|Профілі|Profiles|Profile|Profils|Профили|档案
+  `lab|Розслідування|Investigation|Ermittlung|Enquête|Расследование|调查
+trust|Надійність джерела, %|Source reliability, %|Zuverlässigkeit, %|Fiabilité, %|Надёжность, %|可靠性, %
+profiles|Профілі|Profiles|Profile|Profils|Профили|档案
 profileCard|Картка об’єкта|Entity profile|Objektprofil|Fiche de l’objet|Карточка объекта|对象档案
 full_name|Повне ім’я або назва|Full name|Vollständiger Name|Nom complet|Полное имя или название|全名
 aliases|Псевдоніми|Aliases|Aliasse|Alias|Псевдонимы|别名

@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from backend import archives, evidence, providers, reports
+from backend import archives, evidence, providers, reports, lab
 from backend.models import (
     Change,
     ChangePassword,
@@ -32,7 +32,7 @@ STATIC = Path(__file__).resolve().parent / "static"
 def create_app(root=None):
     mimetypes.add_type("application/javascript", ".js")
     mimetypes.add_type("text/css", ".css")
-    service = FastAPI(title="Link Graph Desktop", version="0.3.0")
+    service = FastAPI(title="Link Graph Desktop", version="0.4.0")
     service.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
     )
@@ -40,6 +40,7 @@ def create_app(root=None):
     service.include_router(providers.router)
     store = Store(root or root_path())
     service.state.store = store
+    service.include_router(lab.router(store))
 
     @service.middleware("http")
     async def local(request: Request, call_next):
@@ -132,6 +133,7 @@ def create_app(root=None):
         payload = archives.pack_case(
             store, cid, item.rev, item.password.get_secret_value()
         )
+        store.record(cid, "export.lgcase", item.rev)
         return download_bytes(payload, f"case-v{item.rev}.lgcase")
 
     @service.post("/api/backup/encrypted")
@@ -186,6 +188,10 @@ def create_app(root=None):
     @service.post("/api/backup")
     def backup():
         return {"path": str(store.backup())}
+
+    @service.get("/api/cases/{cid}/audit")
+    def audit_log(cid: str, offset: int = 0):
+        return store.log(cid, max(0, offset))
 
     @service.get("/api/cases/{cid}")
     def get(cid: str):
@@ -273,6 +279,7 @@ def create_app(root=None):
             try:
                 evidence.archive(store, cid, rev, fp)
                 fp.seek(0)
+                store.record(cid, "export.zip", rev)
             except Exception:
                 fp.close()
                 raise
@@ -286,13 +293,13 @@ def create_app(root=None):
         view = store.get(cid)
         if view["rev"] != rev:
             raise HTTPException(409, "conflict")
-        if fmt == "json":
-            return Response(
-                json.dumps(view["document"], ensure_ascii=False, indent=2), **params
-            )
-        return Response(
-            reports.report(reports.redacted(view) if redact else view, fmt), **params
+        content = (
+            json.dumps(view["document"], ensure_ascii=False, indent=2)
+            if fmt == "json"
+            else reports.report(reports.redacted(view) if redact else view, fmt)
         )
+        store.record(cid, "export." + fmt + (".redacted" if redact else ""), rev)
+        return Response(content, **params)
 
     return service
 

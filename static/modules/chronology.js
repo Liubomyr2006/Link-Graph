@@ -29,6 +29,11 @@ export function routePoints(events) {
 export function cleanReferences(doc) {
   const nodes = new Set(doc.nodes.map((n) => n.id)),
     edges = new Set(doc.edges.map((e) => e.id));
+  if (doc.roles) doc.roles = doc.roles.filter((x) => nodes.has(x.owner) && nodes.has(x.company));
+  if (doc.claims) doc.claims = doc.claims.filter((x) => nodes.has(x.subject));
+  if (doc.dismissed)
+    doc.dismissed = doc.dismissed.filter((pair) => pair.every((x) => nodes.has(x)));
+  for (const id of Object.keys(doc.scans || {})) if (!nodes.has(id)) delete doc.scans[id];
   const events = new Set((doc.events || []).map((e) => e.id));
   for (const n of doc.nodes)
     if (n.profile) {

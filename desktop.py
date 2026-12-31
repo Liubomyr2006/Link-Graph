@@ -174,7 +174,7 @@ def main():
             return
         webview.settings["ALLOW_DOWNLOADS"] = True
         window = webview.create_window(
-            "Link Graph 0.3.0",
+            "Link Graph 0.4.0",
             url + "/window-check" if testing else url,
             width=1440,
             height=900,

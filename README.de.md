@@ -1,10 +1,10 @@
-# <img src="static/mark.svg" width="32" height="32" alt=""> Link Graph 0.3.0 Desktop
+# <img src="static/mark.svg" width="32" height="32" alt=""> Link Graph Desktop
 
 [English](README.md) · [Українська](README.uk.md) · **Deutsch** · [Français](README.fr.md)
 
 [Release v0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Aus dem Quellcode starten](#aus-dem-quellcode-starten)
 
-Nach der Umstellung der Versionsnummerierung folgt auf Version 2.4.0 die Version 0.3.0. Erstellen Sie vor dem Update eine Sicherungskopie der Datenbank. Ältere Versionen können einige der neuen Felder nicht lesen.
+**Version 0.4.0 ist als Quellcode verfügbar.** Unter **Ermittlung** können Sie Dokumente prüfen, Profile abgleichen, Zahlungen verfolgen, Beteiligungen berechnen und das Protokoll einsehen. [Anleitung und Beispiele auf Englisch](docs/INVESTIGATION.md). Die Windows-Downloads unten enthalten Version 0.3.0. Sichern Sie vor dem Wechsel die Datenbank.
 
 Mit Link Graph halten Sie während einer Recherche fest, wie Personen, Dokumente und andere Objekte zusammenhängen. Verknüpfen Sie etwa ein Profil mit einem Repository oder hängen Sie ein Dokument an die darin erwähnte Domain an. Ist eine Verbindung noch unbestätigt, wählen Sie *Possible*. Im Graphen erscheint dann eine gestrichelte Linie.
 

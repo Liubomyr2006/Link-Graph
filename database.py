@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 
+from backend import audit
 from backend.models import Document
 from backend.vault import Vault, seal, unseal
 
@@ -48,6 +49,11 @@ class Store:
                 cid TEXT REFERENCES cases ON DELETE CASCADE,
                 rev INTEGER, at TEXT NOT NULL, action TEXT NOT NULL, body TEXT NOT NULL,
                 PRIMARY KEY(cid,rev));
+            CREATE TABLE IF NOT EXISTS audit(
+                cid TEXT REFERENCES cases ON DELETE CASCADE, seq INTEGER, entry BLOB NOT NULL,
+                hash TEXT NOT NULL, PRIMARY KEY(cid,seq));
+            CREATE TABLE IF NOT EXISTS audit_heads(
+                cid TEXT PRIMARY KEY REFERENCES cases ON DELETE CASCADE, seq INTEGER, hash TEXT);
             CREATE TABLE IF NOT EXISTS files(
                 cid TEXT REFERENCES cases ON DELETE CASCADE, id TEXT, name TEXT, mime TEXT,
                 sha TEXT, added TEXT, content BLOB NOT NULL, PRIMARY KEY(cid,id));
@@ -201,7 +207,8 @@ class Store:
         body = json.dumps(doc, ensure_ascii=False, allow_nan=False)
         if len(body.encode()) > 25 * 1024**2:
             raise HTTPException(413, "size")
-        rev = self.row(db, cid)["rev"] + 1
+        current_row = self.row(db, cid)
+        rev = current_row["rev"] + 1
         key = self.vault.key(db, cid)
         if key:
             current = seal(key, f"{cid}/current/{rev}", body.encode())
@@ -216,7 +223,28 @@ class Store:
         db.execute(
             "INSERT INTO history VALUES(?,?,?,?,?)", (cid, rev, stamp, action, history)
         )
+        audit.append(
+            db,
+            key,
+            cid,
+            rev,
+            action,
+            audit.differences(json.loads(current_row["body"]), doc),
+            body,
+        )
         return self.view(db, cid)
+
+    def record(self, cid, action, rev=None):
+        with self.db(True) as db:
+            row = self.row(db, cid, rev)
+            audit.append(db, self.vault.key(db, cid), cid, row["rev"], action)
+
+    def log(self, cid, offset):
+        with self.db() as db:
+            current = self.row(db, cid)
+            return audit.verify(
+                db, self.vault.key(db, cid), cid, current, offset=offset
+            )
 
     def create(self, doc, action="create", files=(), legacy=None, password=None):
         with self.db(True) as db:
@@ -324,6 +352,8 @@ class Store:
                         "UPDATE files SET name=?,mime='',sha='',added='',content=? WHERE cid=? AND id=?",
                         (meta, content, cid, fid),
                     )
+                audit.rekey(db, cid, old, key)
+                audit.append(db, key, cid, rev, "password" if old else "protect")
                 result = dict(self.view(db, cid), session=token)
             except Exception:
                 self.vault.forget(cid)
@@ -333,10 +363,12 @@ class Store:
         return result
 
     def unlock(self, cid, password):
-        with self.db() as db:
+        with self.db(True) as db:
             token = self.vault.unlock(db, cid, password)
             try:
-                return dict(self.view(db, cid), session=token)
+                view = self.view(db, cid)
+                audit.append(db, self.vault.key(db, cid), cid, view["rev"], "unlock")
+                return dict(view, session=token)
             except Exception:
                 self.vault.forget(cid)
                 raise
