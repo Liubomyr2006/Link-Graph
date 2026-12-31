@@ -1,14 +1,16 @@
 import { $, esc, icon, btn, options, field, area, modal, notify } from "./ui.js";
+import { edgeCaption } from "./entities.js";
 import { t } from "../i18n.js";
 import { cleanReferences, ordered, connectionsAt } from "./chronology.js";
 import { createAtlas, mapData, cityList } from "./atlas.js";
 
 const stamp = (e) => e.at.replace("T", " · ") + " UTC";
-const labelOf = (e, nodes) =>
+const labelOf = (doc, e, nodes) =>
   nodes.get(e.source) +
   (e.bidirectional ? " ↔ " : " → ") +
   nodes.get(e.target) +
-  (e.label ? " · " + e.label : "");
+  " · " +
+  edgeCaption(doc, e);
 
 function eventForm(doc, item, coords, save) {
   const values = item || {};
@@ -31,7 +33,7 @@ function eventForm(doc, item, coords, save) {
   const edgeRows = doc.edges
     .map(
       (e) =>
-        `<label class="edgeChange"><span>${esc(labelOf(e, nodes))}</span><select name="transition" data-edge="${esc(e.id)}">${options(
+        `<label class="edgeChange"><span>${esc(labelOf(doc, e, nodes))}</span><select name="transition" data-edge="${esc(e.id)}">${options(
           ["noChange", "starts", "ends"].map((x) => [x, t(x)]),
           begins.has(e.id) ? "starts" : ends.has(e.id) ? "ends" : "noChange",
         )}</select></label>`,
@@ -207,7 +209,7 @@ export function createExplorer(g, getDoc, change) {
     $("#stepIndex").textContent = step + " / " + events.length;
     $("#stepDate").textContent = item ? stamp(item) : t("initial");
     const names = new Map(doc.nodes.map((n) => [n.id, n.label]));
-    const lines = new Map(doc.edges.map((e) => [e.id, labelOf(e, names)]));
+    const lines = new Map(doc.edges.map((e) => [e.id, labelOf(doc, e, names)]));
     $("#eventDetails").innerHTML = item
       ? `<div class="row"><strong>${esc(item.title)}</strong><span class="grow"></span>${btn("eventEdit", "pencil")}${btn("eventDelete", "trash", "", "quiet danger")}</div>
     ${item.place || item.lat != null ? `<small>${esc(item.place)} ${item.lat != null ? esc(item.lat + ", " + item.lon) : t("noCoords")}</small>` : ""}

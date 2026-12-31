@@ -1,100 +1,84 @@
 import { fileURL } from "./access.js";
-import { $, api, esc, options, modal, icon, btn, notify } from "./ui.js";
-import { t } from "../i18n.js";
+import { inputField, $, api, esc, options, modal, icon, btn, notify } from "./ui.js";
+import { kindName } from "./entities.js";
+import { t, actionName, changeName, citation, translate } from "../i18n.js";
 import { mergeNodes, promote, recordScan, similar } from "./records.js";
 
-const l = (uk, en) => (document.documentElement.lang === "uk" ? uk : en);
-const tools = [
-  ["files", "file", l("Експертиза файлів", "File forensics")],
-  ["mentions", "search", l("Згадки в тексті", "Document findings")],
-  ["matches", "user", l("Збіги об’єктів", "Entity resolution")],
-  ["finance", "banknote", l("Фінанси", "Financial flows")],
-  ["corporate", "building", l("Власність", "Corporate records")],
-  ["conflicts", "flag", l("Суперечності", "Contradictions")],
-  ["audit", "shield", l("Журнал дій", "Audit log")],
-  ["plugins", "box", l("Розширення", "Plugins")],
-];
-const labels = {
-  owner: l("Власник", "Owner"),
-  founder: l("Засновник", "Founder"),
-  director: l("Директор", "Director"),
-  parent: l("Материнська компанія", "Parent company"),
-  name: l("Ім’я або псевдонім", "Name or alias"),
-  initial: l("Ініціал і прізвище", "Initial and surname"),
-  contact: l("Контакт", "Contact"),
-  organization: l("Організація", "Organization"),
-  property: l("Властивість", "Property"),
-  birth: l("Дата народження", "Birth date"),
-  birthConflict: l("Різні дати народження", "Different birth dates"),
-  address: l("Адреса", "Address"),
-  ownership: l("Власність", "Ownership"),
-  transaction: l("Операція", "Transaction"),
-  statement: l("Свідчення", "Testimony"),
-  location: l("Місце", "Location"),
-  travel: l("Переміщення", "Travel"),
-  transit: l("Можливий транзит", "Possible transit"),
-  frequency: l("Частота", "Frequency"),
-  amount: l("Нетипова сума", "Unusual amount"),
-  registration: l("Реєстрація", "Registration"),
-  person: l("Особа", "Person"),
-  company: l("Компанія", "Company"),
-  date: l("Дата", "Date"),
-  phone: l("Телефон", "Phone"),
-  domain: t("domain"),
-  ip: "IP",
-  iban: "IBAN",
-  email: "Email",
-};
-const title = (k) => (Object.hasOwn(labels, k) ? labels[k] : k);
-const uid = () => crypto.randomUUID();
-const button = (key, text, ref = "", cls = "") =>
-  `<button type="button" class="${cls}" data-lab="${key}" data-ref="${esc(ref)}">${esc(text)}</button>`;
-const field = (key, label, type = "text", value = "", extra = "") =>
-  `<label>${esc(label)}<input name="${key}" type="${type}" value="${esc(value)}" ${extra}></label>`;
-const select = (key, label, rows, v) =>
-  `<label>${esc(label)}<select name="${key}">${options(rows, v)}</select></label>`;
-const choice = (key, list) =>
-  select(
-    key,
-    t("type"),
-    list.map((x) => [x, title(x)]),
-  );
-const note = (s) => `<p>${esc(s)}</p>`;
-const group = (key, s) => `<section><h3>${esc(key)}</h3>${s || note(t("empty"))}</section>`;
-const card = (heading, summary, body = "") =>
-  `<article><b>${esc(heading)}</b><small>${esc(summary)}</small>${body}</article>`;
-const warn = (limited) =>
-  limited
-    ? note(
-        l(
-          "Досягнуто межі аналізу. Показано частину результатів.",
-          "Analysis limit reached. Results are partial.",
-        ),
-      )
-    : "";
-const day = () => new Date().toISOString().slice(0, 10);
-const unique = (a) => [...new Set(a)];
-const fmt = (x) => {
-  const [whole, fraction] = String(x).split(".");
-  return (
-    BigInt(whole).toLocaleString(document.documentElement.lang) +
-    (fraction ? (document.documentElement.lang === "uk" ? "," : ".") + fraction : "")
-  );
-};
-const list = (rows, render) => rows.map(render).join("");
-const previous = l("Назад", "Previous"),
-  next = l("Далі", "Next");
-const trustField = () =>
-  field(
-    "trust",
-    l("Надійність джерела, %", "Source reliability, %"),
-    "number",
-    50,
-    'min="0" max="100" required',
-  );
-const sourceField = () => field("source", t("source"), "text", "", 'required maxlength="300"');
-
 export function lab(view, commit, run) {
+  const tools = [
+    ["files", "file", t("forensics")],
+    ["mentions", "search", t("findings")],
+    ["matches", "user", t("resolution")],
+    ["finance", "banknote", t("finance")],
+    ["corporate", "building", t("companies")],
+    ["conflicts", "flag", t("conflicts")],
+    ["audit", "shield", t("audit")],
+    ["plugins", "box", t("plugins")],
+  ];
+  const labels = {
+    owner: t("owner"),
+    founder: t("founder"),
+    director: t("director"),
+    parent: t("parent"),
+    name: t("nameAlias"),
+    initial: t("initialName"),
+    contact: t("contact"),
+    organization: t("organization"),
+    property: t("property"),
+    birth: t("birth"),
+    birthConflict: t("birthConflict"),
+    address: t("address"),
+    ownership: t("ownership"),
+    transaction: t("transaction"),
+    statement: t("testimony"),
+    location: t("location"),
+    travel: t("travel"),
+    transit: t("transit"),
+    frequency: t("frequency"),
+    amount: t("amount"),
+    registration: t("registration"),
+    person: t("person"),
+    company: t("company"),
+    date: t("date"),
+    phone: t("phone"),
+    domain: t("domain"),
+    ip: "IP",
+    iban: "IBAN",
+    email: t("email"),
+  };
+  const title = (k) => (Object.hasOwn(labels, k) ? labels[k] : k);
+  const uid = () => crypto.randomUUID();
+  const button = (key, text, ref = "", cls = "") =>
+    `<button type="button" class="${cls}" data-lab="${key}" data-ref="${esc(ref)}">${esc(text)}</button>`;
+  const field = (key, label, type = "text", value = "", extra = "") =>
+    `<label>${esc(label)}${inputField(type, value, `name="${key}" ${extra}`)}</label>`;
+  const select = (key, label, rows, v) =>
+    `<label>${esc(label)}<select name="${key}">${options(rows, v)}</select></label>`;
+  const choice = (key, list) =>
+    select(
+      key,
+      t("type"),
+      list.map((x) => [x, title(x)]),
+    );
+  const note = (s) => `<p>${esc(s)}</p>`;
+  const group = (key, s) => `<section><h3>${esc(key)}</h3>${s || note(t("empty"))}</section>`;
+  const card = (heading, summary, body = "") =>
+    `<article><b>${esc(heading)}</b><small>${esc(summary)}</small>${body}</article>`;
+  const warn = (limited) => (limited ? note(t("partial")) : "");
+  const day = () => new Date().toISOString().slice(0, 10);
+  const unique = (a) => [...new Set(a)];
+  const numbers = new Intl.NumberFormat(document.documentElement.lang);
+  const separator = numbers.formatToParts(1.1).find((p) => p.type === "decimal").value;
+  const fmt = (x) => {
+    const [whole, fraction] = String(x).split(".");
+    return numbers.format(BigInt(whole)) + (fraction ? separator + fraction : "");
+  };
+  const list = (rows, render) => rows.map(render).join("");
+  const previous = t("prevStep"),
+    next = t("nextStep");
+  const trustField = () => field("trust", t("trust"), "number", 50, 'min="0" max="100" required');
+  const sourceField = () => field("source", t("source"), "text", "", 'required maxlength="300"');
+
   const base = "cases/" + view.id;
   let doc = view.document,
     tab = "files",
@@ -128,7 +112,7 @@ export function lab(view, commit, run) {
     );
   }
   modal(
-    l("Розслідування", "Investigation") + " · " + doc.name,
+    t("lab") + " · " + doc.name,
     `<div id="lab"><nav>${list(tools, ([k, g, label]) => `<button type="button" data-lab="tab" data-ref="${k}">${icon(g)}${label}</button>`)}</nav><div id="labBody"></div></div>`,
   );
   const root = $("#lab"),
@@ -212,21 +196,16 @@ export function lab(view, commit, run) {
     return (
       stats(
         [t("files"), attachments.size],
-        [l("Перевірено", "Scanned"), items.length],
+        [t("scanned"), items.length],
         ["GPS", items.filter(([, s]) => s.lat != null).length],
-        [l("Пристрої", "Devices"), devices.length],
+        [t("devices"), devices.length],
       ) +
-      note(
-        l(
-          "Додай файли або папку. Час без часової зони буде переведено в UTC за вказаним зміщенням. Датовані файли потраплять у хронологію, GPS на карту.",
-          "Add files or a folder. The offset applies to timestamps without a time zone. Dated files appear on the timeline and GPS points on the map.",
-        ),
-      ) +
-      `<div class="labLine">${button("attach", t("attach"))}${field("offset", l("Зміщення UTC, хв", "UTC offset, min"), "number", filters.offset ?? 0, 'min="-720" max="840"')}${attachments.size ? button("scan", l("Перевірити всі", "Scan all"), "", "primary") : ""}${items.length ? button("mentions", l("Переглянути згадки", "Review findings")) : ""}</div>` +
-      (devices.length ? group(l("Пристрої", "Devices"), note(devices.join(" · "))) : "") +
+      note(t("scanHint")) +
+      `<div class="labLine">${button("attach", t("attach"))}${field("offset", t("offset"), "number", filters.offset ?? 0, 'min="-720" max="840"')}${attachments.size ? button("scan", t("scanAll"), "", "primary") : ""}${items.length ? button("mentions", t("reviewFindings")) : ""}</div>` +
+      (devices.length ? group(t("devices"), note(devices.join(" · "))) : "") +
       (pairs.length
         ? "<details><summary>" +
-          l("Дублікати й схожі зображення", "Duplicates and similar images") +
+          t("similar") +
           " · " +
           pairs.length +
           "</summary>" +
@@ -241,16 +220,16 @@ export function lab(view, commit, run) {
         card(
           name(id),
           [
-            s.format,
+            s.format === "Unknown" ? t("unknown") : s.format,
             s.valid ? t("valid") : t("damaged"),
             s.at && s.at + " UTC",
             s.lat != null && [s.lat, s.lon].join(", "),
-            ...s.issues,
+            ...s.issues.map((x) => translate("issue." + x, x)),
           ]
             .filter(Boolean)
             .join(" · "),
-          `<details><summary>SHA-256 · ${s.mentions.length} ${l("згадок", "findings")}</summary><code>${esc(s.sha)}</code>${list(Object.entries(s.meta), ([k, v]) => note(k + " · " + v))}</details>
-    <div class="labLine">${attachments.has(id) ? button("preview", t("files"), attachments.get(id)) : ""}${button("mentions", l("Згадки", "Findings"), id)}${s.lat != null ? button("geoView", t("geoView")) : ""}</div>`,
+          `<details><summary>SHA-256 · ${t("hits")} · ${s.mentions.length}</summary><code>${esc(s.sha)}</code>${list(Object.entries(s.meta), ([k, v]) => note(translate("meta." + k, k) + " · " + v))}</details>
+    <div class="labLine">${attachments.has(id) ? button("preview", t("files"), attachments.get(id)) : ""}${button("mentions", t("hits"), id)}${s.lat != null ? button("geoView", t("geoView")) : ""}</div>`,
         ),
       )
     );
@@ -265,28 +244,17 @@ export function lab(view, commit, run) {
         (!filters.kind || filters.kind === m.kind) &&
         m.value.toLowerCase().includes((filters.q || "").toLowerCase()),
     );
-    const all = ["", l("Усі", "All")];
+    const all = ["", t("everything")];
     return (
-      note(
-        l(
-          "Перевір фрагменти перед додаванням у граф. Для DOCX сторінки приблизні, точне посилання вказує на абзац. Скановані PDF без тексту потребують OCR.",
-          "Review excerpts before adding nodes. DOCX page numbers are estimates, use the paragraph reference. Image-only PDFs require OCR.",
-        ),
-      ) +
+      note(t("findingsHint")) +
       `<div class="labLine">${select("file", t("files"), [all, ...Object.keys(doc.scans || {}).map((id) => [id, name(id)])], filters.file)}
     ${select("kind", t("type"), [all, ...unique(mentions.map((m) => m.kind)).map((k) => [k, title(k)])], filters.kind)}${field("q", t("search"), "search", filters.q)}${button("filter", t("search"))}</div>
-    <div class="labLine">${rows.length} ${button("all", l("Обрати сторінку", "Select page"))}${button("add", l("Додати до графа", "Add to graph") + " · " + checked.size, "", "primary")}</div>` +
+    <div class="labLine">${rows.length} ${button("all", t("selectPage"))}${button("add", t("addGraph") + " · " + checked.size, "", "primary")}</div>` +
       (pager(rows, (m) => {
         const key = m.id + "|" + m.index;
         return `<article><label class="check"><input type="checkbox" data-mention="${esc(key)}" ${checked.has(key) ? "checked" : ""}><b>${esc(m.value)}</b> · ${esc(title(m.kind))}</label>
-      <blockquote>${esc(m.excerpt)}</blockquote>${button("cite", name(m.id) + " · " + m.where, key)}</article>`;
-      }) ||
-        note(
-          l(
-            "Спочатку перевір файли з текстом або зміни фільтр.",
-            "Scan text files first or change your filters.",
-          ),
-        ))
+      <blockquote>${esc(m.excerpt)}</blockquote>${button("cite", name(m.id) + " · " + citation(m.where), key)}</article>`;
+      }) || note(t("noFindings")))
     );
   }
   async function matches() {
@@ -297,7 +265,7 @@ export function lab(view, commit, run) {
         p = n.profile || {};
       return card(
         n.label,
-        [n.type, id.slice(0, 8), n.data.source].filter(Boolean).join(" · "),
+        [kindName(doc, n.type), id.slice(0, 8), n.data.source].filter(Boolean).join(" · "),
         note(
           [
             p.full_name,
@@ -313,92 +281,86 @@ export function lab(view, commit, run) {
       );
     }
     return (
-      note(
-        l(
-          "Обери картку, яку залишити. Зв’язки та джерела перейдуть до неї. За конфлікту фото залишиться обране. Попередні картки доступні в історії версій.",
-          "Choose the record to keep. Links and sources will move to it. Its photo takes priority. Previous records remain in revision history.",
-        ),
-      ) +
+      note(t("mergeHint")) +
       warn(limited) +
       group(
-        l("Кандидати", "Candidates") + " · " + pairs.length,
+        t("candidates") + " · " + pairs.length,
         pager(pairs, ({ a, b, reasons }) =>
           card(
             name(a) + " ↔ " + name(b),
             Object.entries(reasons)
               .map(([k, v]) => title(k) + " · " + v.join(", "))
               .join(" / "),
-            `<div class="labGrid">${compare(a)}${compare(b)}</div><div class="labLine">${[a, b].map((id) => button("merge", l("Залишити ", "Keep ") + name(id), [id, id === a ? b : a].join("|"))).join("")}${button("dismiss", l("Різні об’єкти", "Different entities"), a + "|" + b)}</div>`,
+            `<div class="labGrid">${compare(a)}${compare(b)}</div><div class="labLine">${[a, b].map((id) => button("merge", t("keep") + " " + name(id), [id, id === a ? b : a].join("|"))).join("")}${button("dismiss", t("different"), a + "|" + b)}</div>`,
           ),
         ),
       ) +
-      (doc.dismissed?.length
-        ? button("reset", l("Повернути відхилені", "Reset dismissed pairs"))
-        : "")
+      (doc.dismissed?.length ? button("reset", t("resetPairs")) : "")
     );
   }
   const record = (r, remove) =>
     card(
       r.sender + " → " + r.recipient,
-      [r.day, r.amount, r.currency, r.reference, r.source].filter(Boolean).join(" · "),
+      [r.day, fmt(r.amount), r.currency, r.reference, r.source].filter(Boolean).join(" · "),
       remove ? button("delete", t("remove"), "transfers|" + r.id) : "",
     );
   async function finance() {
     const transfers = doc.transfers || [];
     const bar =
-      `<div class="labLine">${field("statement", l("Виписка", "Statement"), "file", "", 'accept=".csv,.xlsx,.ofx"')}${button("parse", l("Перевірити виписку", "Preview statement"), "", "primary")}</div>` +
-      note(
-        l(
-          "CSV або перший аркуш XLSX. Стовпці date, from, to, amount, currency, id. Для сум зі знаком заміни from і to на account і counterparty. Дата YYYY-MM-DD. Для OFX потрібна назва контрагента.",
-          "CSV or first XLSX sheet. Use date, from, to, amount, currency, id. For signed amounts replace from and to with account and counterparty. Date YYYY-MM-DD. OFX needs a payee.",
-        ),
-      );
+      `<div class="labLine">${field("statement", t("bankStatement"), "file", "", 'accept=".csv,.xlsx,.ofx"')}${button("parse", t("previewStatement"), "", "primary")}</div>` +
+      note(t("statementHint"));
     if (preview) {
       return (
         bar +
         stats(
-          [l("Нові", "New"), preview.rows.length],
-          [l("Дублікати", "Duplicates"), preview.duplicates],
-          [l("Помилки", "Invalid"), preview.invalid.length],
+          [t("newRows"), preview.rows.length],
+          [t("duplicates"), preview.duplicates],
+          [t("invalidRows"), preview.invalid.length],
         ) +
         (preview.invalid.length
-          ? note(l("Пропущено рядки ", "Skipped rows ") + preview.invalid.slice(0, 100).join(", "))
+          ? note(t("skippedRows") + " " + preview.invalid.slice(0, 100).join(", "))
           : "") +
-        `<div class="labLine">${preview.rows.length ? button("import", l("Імпортувати перевірені", "Import valid rows"), "", "primary") : ""}${button("cancel", t("cancel"))}</div>` +
+        `<div class="labLine">${preview.rows.length ? button("import", t("importRows"), "", "primary") : ""}${button("cancel", t("cancel"))}</div>` +
         pager(preview.rows, (r) => record(r, false))
       );
     }
     const result = (flows = await call("finance", filters));
     return (
       bar +
-      `<div class="labLine">${field("start", l("Від", "From"), "date", filters.start)}${field("end", l("До", "To"), "date", filters.end)}${select("currency", l("Валюта", "Currency"), [["", l("Усі", "All")], ...unique(transfers.map((r) => r.currency)).map((k) => [k, k])], filters.currency)}${button("filter", t("search"))}</div>` +
-      note(
-        l(
-          "Сигнали для перевірки. Цикли до 5 переказів за 30 днів. Збіг сум і дат не доводить походження грошей. Для одного дня враховано порядок імпорту.",
-          "Review signals only. Cycles span up to 5 transfers in 30 days. Similar amounts and dates cannot prove the origin of funds. Same-day order follows import order.",
-        ),
-      ) +
+      `<div class="labLine">${field("start", t("fromDate"), "date", filters.start)}${field("end", t("toDate"), "date", filters.end)}${select("currency", t("currency"), [["", t("everything")], ...unique(transfers.map((r) => r.currency)).map((k) => [k, k])], filters.currency)}${button("filter", t("search"))}</div>` +
+      note(t("flowsHint")) +
       list(result, (r) =>
         group(
           r.currency,
           stats(
-            [l("Операції", "Transfers"), r.count],
-            [l("Оборот", "Turnover"), fmt(r.total)],
-            [l("Медіана", "Median"), fmt(r.median)],
+            [t("transfers"), r.count],
+            [t("turnover"), fmt(r.total)],
+            [t("median"), fmt(r.median)],
           ) +
             warn(r.limited || r.flows.length > 100 || r.flags.length > 100) +
-            `<div class="labLine">${button("draw", l("Показати потоки", "Show flows"), r.currency)}</div><div class="labNet" id="flow${r.currency}" hidden></div>` +
+            `<div class="labLine">${button("draw", t("showFlows"), r.currency)}</div><div class="labNet" id="flow${r.currency}" hidden></div>` +
             list(
               r.cycles,
               (c, i) =>
-                `<details><summary>${esc(c.path.join(" → "))} · ${esc(c.sent)} → ${esc(c.returned)} ${r.currency}</summary>${list(c.ids, (id) => record(txById.get(id), false))}</details>`,
+                `<details><summary>${esc(c.path.join(" → "))} · ${esc(fmt(c.sent))} → ${esc(fmt(c.returned))} ${r.currency}</summary>${list(c.ids, (id) => record(txById.get(id), false))}</details>`,
             ) +
-            list(r.flags.slice(0, 100), ([k, ...rest]) => card(title(k), rest.join(" · "))) +
-            `<details><summary>${l("Потоки", "Flows")} · ${r.flows.length}</summary>${list(r.flows.slice(0, 100), ([a, b, v]) => note(a + " → " + b + " · " + v + " " + r.currency))}</details>`,
+            list(r.flags.slice(0, 100), ([k, ...rest]) =>
+              card(
+                title(k),
+                rest
+                  .map((v, i) =>
+                    (k === "amount" && i === 2) || (k === "transit" && (i === 2 || i === 3))
+                      ? fmt(v)
+                      : v,
+                  )
+                  .join(" · "),
+              ),
+            ) +
+            `<details><summary>${t("flows")} · ${r.flows.length}</summary>${list(r.flows.slice(0, 100), ([a, b, v]) => note(a + " → " + b + " · " + fmt(v) + " " + r.currency))}</details>`,
         ),
       ) +
       group(
-        l("Операції", "Transactions"),
+        t("transactions"),
         pager(
           transfers.filter(
             (r) =>
@@ -414,13 +376,7 @@ export function lab(view, commit, run) {
   async function corporate() {
     ownership = [];
     const choices = entities();
-    if (!choices.length)
-      return note(
-        l(
-          "Спершу створи на графі компанію та власника.",
-          "Add a company and an owner on the graph first.",
-        ),
-      );
+    if (!choices.length) return note(t("addOwnerFirst"));
     const rootId = filters.root || choices[0][0],
       at = filters.at || day();
     const r = await call("corporate", { root: rootId, at });
@@ -428,22 +384,15 @@ export function lab(view, commit, run) {
     const chain = (path) => path.map(name).join(" → ");
     const history = doc.roles || [];
     return (
-      `<details ${history.length ? "" : "open"}><summary>${l("Новий запис", "Add record")}</summary><div class="labGrid">${select("owner", l("Особа або організація", "Person or company"), choices)}${select("company", labels.company, choices, choices[1]?.[0])}${choice("role", ["owner", "parent", "director", "founder"])}${field("share", l("Частка, %", "Share, %"), "number", "", "min=0 max=100 step=any")}${field("start", l("З", "From"), "date")}${field("end", l("До включно", "Through"), "date")}${sourceField()}${trustField()}</div>${button("role", t("save"), "", "primary")}</details>
-    <div class="labLine">${select("root", l("Власник", "Owner"), choices, rootId)}${field("at", l("Станом на", "As of"), "date", at)}${button("filter", l("Розрахувати", "Calculate"))}</div>` +
+      `<details ${history.length ? "" : "open"}><summary>${t("newRecord")}</summary><div class="labGrid">${select("owner", t("party"), choices)}${select("company", labels.company, choices, choices[1]?.[0])}${choice("role", ["owner", "parent", "director", "founder"])}${field("share", t("share"), "number", "", "min=0 max=100 step=any")}${field("start", t("since"), "date")}${field("end", t("through"), "date")}${sourceField()}${trustField()}</div>${button("role", t("save"), "", "primary")}</details>
+    <div class="labLine">${select("root", t("owner"), choices, rootId)}${field("at", t("asOf"), "date", at)}${button("filter", t("calculate"))}</div>` +
       (r.roles.length ? '<div class="labNet" id="ownership"></div>' : "") +
       warn(r.limited || r.roles.length > 100 || Object.keys(r.totals).length > 100) +
       (r.cycles.length
-        ? note(
-            l(
-              "Циклічне володіння. Суми за простими шляхами неповні.",
-              "Circular ownership. Totals for simple paths are incomplete.",
-            ) +
-              " " +
-              r.cycles.slice(0, 5).map(chain).join(" / "),
-          )
+        ? note(t("circular") + " " + r.cycles.slice(0, 5).map(chain).join(" / "))
         : "") +
       group(
-        l("Прямі й непрямі частки", "Direct and indirect shares"),
+        t("holdings"),
         list(Object.entries(r.totals).slice(0, 100), ([id, sum]) =>
           card(
             name(id) + " · " + percent(sum),
@@ -455,19 +404,14 @@ export function lab(view, commit, run) {
         ),
       ) +
       group(
-        l("Спільні адреси", "Shared addresses"),
+        t("sharedAddresses"),
         list(Object.entries(r.addresses), ([address, ids]) =>
           card(address, ids.map(name).join(" · ")),
         ),
       ) +
-      note(
-        l(
-          "Адреси можна додати у вкладці «Суперечності». Для зміни частки вкажи дату завершення старого запису та додай новий.",
-          "Add addresses in Contradictions. To change a share, end the previous record and create a new one.",
-        ),
-      ) +
+      note(t("holdingsHint")) +
       group(
-        l("Історія", "History"),
+        t("history"),
         pager(history, (x) =>
           card(
             name(x.owner) +
@@ -478,7 +422,7 @@ export function lab(view, commit, run) {
               " " +
               percent(x.share),
             [x.start || "…", x.end || "…", x.source, x.trust + "%"].join(" · "),
-            `<div class="labLine">${field("end_" + x.id, l("До включно", "Through"), "date", x.end || "")}${button("endRole", t("save"), x.id)}${button("delete", t("remove"), "roles|" + x.id)}</div>`,
+            `<div class="labLine">${field("end_" + x.id, t("through"), "date", x.end || "")}${button("endRole", t("save"), x.id)}${button("delete", t("remove"), "roles|" + x.id)}</div>`,
           ),
         ),
       )
@@ -491,25 +435,33 @@ export function lab(view, commit, run) {
       claims = doc.claims || [],
       result = await call("conflicts", filters);
     return (
-      note(
-        l(
-          "Зіставляються різні значення одного поля для того самого об’єкта й теми. Для подій з координатами перевіряється швидкість між сусідніми точками в UTC. Надійність оцінюєш ти.",
-          "Compare different values for the same object, field and topic. Travel checks use consecutive UTC events with coordinates. You rate the sources.",
-        ),
-      ) +
+      note(t("conflictHint")) +
       (choices.length
-        ? `<details><summary>${l("Нове твердження", "Add claim")}</summary><div class="labGrid">${select("subject", t("nodes"), choices)}${choice("kind", ["birth", "address", "ownership", "transaction", "statement", "location"])}${field("topic", l("Тема або період", "Topic or period"))}${field("value", l("Значення", "Value"), "text", "", "required maxlength=300")}${sourceField()}${trustField()}</div>${button("claim", t("save"), "", "primary")}</details>`
+        ? `<details><summary>${t("addClaim")}</summary><div class="labGrid">${select("subject", t("nodes"), choices)}${choice("kind", ["birth", "address", "ownership", "transaction", "statement", "location"])}${field("topic", t("topic"))}${field("value", t("value"), "text", "", "required maxlength=300")}${sourceField()}${trustField()}</div>${button("claim", t("save"), "", "primary")}</details>`
         : "") +
-      `<div class="labLine">${field("speed", l("Поріг, км/год", "Threshold, km/h"), "number", filters.speed || 900, "min=1 max=10000")}${button("filter", l("Перевірити", "Check"))}</div>` +
+      `<div class="labLine">${field("speed", t("speedLimit"), "number", filters.speed || 900, "min=1 max=10000")}${button("filter", t("check"))}</div>` +
       warn(result.limited) +
       group(
-        l("Потрібна перевірка", "Needs review") + " · " + result.flags.length,
+        t("review") + " · " + result.flags.length,
         list(
           result.flags.sort((a, b) => Math.max(0, ...b.trust) - Math.max(0, ...a.trust)),
           (f) =>
             card(
               title(f.kind) + " · " + name(f.subject),
-              f.values.filter(Boolean).join(" / "),
+              f.values
+                .filter(Boolean)
+                .map((v) =>
+                  f.kind === "travel"
+                    ? String(v).replace(
+                        /^([\d.]+) (km|km\/h|min)$/,
+                        (_, n, unit) =>
+                          fmt(n) +
+                          " " +
+                          t(unit === "km" ? "km" : unit === "min" ? "minutes" : "kmh"),
+                      )
+                    : v,
+                )
+                .join(" / "),
               list(f.sources, (x, i) =>
                 note(x + " · " + (f.trust[i] != null ? f.trust[i] + "%" : "?")),
               ),
@@ -517,7 +469,7 @@ export function lab(view, commit, run) {
         ),
       ) +
       group(
-        l("Твердження", "Claims"),
+        t("claims"),
         pager(claims, (c) =>
           card(
             name(c.subject) + " · " + title(c.kind) + " · " + c.topic,
@@ -531,63 +483,47 @@ export function lab(view, commit, run) {
   async function audit() {
     const r = await api(base + "/audit?offset=" + page * 100);
     return (
-      note(
-        l(
-          "Автором запису є локальний користувач, що запустив сервер. Перевірено ланцюжок і збережені знімки з моменту підключення журналу. Збережи останній хеш окремо для порівняння.",
-          "The actor is the account running the local server. Chain and snapshots verified since logging began. Keep the latest hash separately for comparison.",
-        ),
-      ) +
+      note(t("auditHint")) +
       `<code>${esc(r.hash || "…")}</code><div class="labLine">${page ? button("page", previous, page - 1) : ""}${r.count} ${r.count > (page + 1) * 100 ? button("page", next, page + 1) : ""}</div>` +
       list(r.rows, (r) =>
         card(
-          "#" + r.seq + " · " + r.action + " · v" + r.rev,
+          "#" + r.seq + " · " + actionName(r.action) + " · v" + r.rev,
           r.at + " · " + r.actor,
           (r.changes.length
-            ? `<details><summary>${r.changes.length} ${l("змін", "changes")}</summary>${list(r.changes.slice(0, 500), note)}${warn(r.changes.length > 500)}</details>`
+            ? `<details><summary>${t("changes")} · ${r.changes.length}</summary>${list(r.changes.slice(0, 500), (x) => note(changeName(x)))}${warn(r.changes.length > 500)}</details>`
             : "") + (r.rev !== view.rev ? btn("restore", "rotate-ccw", "restore", "", r.rev) : ""),
         ),
       )
     );
   }
   const permissions = {
-    "document.text": l(
-      "Пошук за префіксом у тексті файлів",
-      "Match literal prefixes in document text",
-    ),
-    "statement.columns": l("Зіставлення назв колонок виписки", "Map statement column names"),
-    "network.companieshouse": l(
-      "Відкрити номер компанії на сайті Companies House",
-      "Open a company number on Companies House",
-    ),
+    "document.text": t("documentGrant"),
+    "statement.columns": t("statementGrant"),
+    "network.companieshouse": t("registryGrant"),
   };
   function extensions() {
     return (
-      note(
-        l(
-          "Дозвіл діє, поки відкрито це вікно. JSON визначає правила обробки. Зовнішні скрипти не виконуються. Мережевий модуль відкриває тільки введений номер після натискання.",
-          "Grants expire when this panel closes. JSON rules run without external scripts. The network plugin opens only the number you enter, after a click.",
-        ),
-      ) +
-      field("manifest", l("Маніфест JSON", "JSON manifest"), "file", "", 'accept=".json"') +
+      note(t("grantHint")) +
+      field("manifest", t("manifest"), "file", "", 'accept=".json"') +
       (pending
         ? card(
             pending.name,
             permissions[pending.permission],
-            `<pre>${esc(JSON.stringify(pending.fields, null, 2))}</pre>${button("grant", l("Дозволити", "Allow"), "", "primary")}`,
+            `<pre>${esc(JSON.stringify(pending.fields, null, 2))}</pre>${button("grant", t("allow"), "", "primary")}`,
           )
         : "") +
       group(
-        l("Активні модулі", "Active plugins"),
+        t("activePlugins"),
         list(plugins, (p, i) =>
-          card(p.name, permissions[p.permission], button("revoke", l("Вимкнути", "Revoke"), i)),
+          card(p.name, permissions[p.permission], button("revoke", t("revoke"), i)),
         ),
       ) +
       (grants("network.companieshouse").length
-        ? `<div class="labLine">${field("companyId", "Companies House ID")}${button("registry", l("Відкрити у браузері", "Open in browser"))}</div>`
+        ? `<div class="labLine">${field("companyId", t("companiesHouseId"))}${button("registry", t("openBrowser"))}</div>`
         : "") +
       group(
-        l("Приклад для власного файлу JSON", "Sample JSON file"),
-        '<pre>{"name":"Invoice","permission":"document.text","fields":{"Invoice ID":"Invoice no. "}}</pre>',
+        t("sampleJson"),
+        `<pre>${esc(JSON.stringify({ name: t("invoice"), permission: "document.text", fields: { [t("invoiceId")]: t("invoiceId") + " " } }, null, 2))}</pre>`,
       )
     );
   }
@@ -647,7 +583,7 @@ export function lab(view, commit, run) {
     for (let i = 0; i < ids.length; i += 10) {
       aliveGuard();
       body.innerHTML =
-        note(l("Аналіз файлів", "Scanning files") + " · " + i + " / " + ids.length) +
+        note(t("scanning") + " · " + i + " / " + ids.length) +
         `<progress max="${ids.length}" value="${i}"></progress>`;
       const batch = await api(base + "/lab/scan", "POST", {
         rev: view.rev,
@@ -704,7 +640,7 @@ export function lab(view, commit, run) {
       const p = +m.where.match(/^p\.(\d+)/)?.[1];
       body.insertAdjacentHTML(
         "afterbegin",
-        `<article data-citation><b>${esc(name(id))} · ${esc(m.where)}</b><blockquote>${esc(m.excerpt)}</blockquote>${attachments.has(id) ? button("preview", t("files"), attachments.get(id)) : ""}</article>`,
+        `<article data-citation><b>${esc(name(id))} · ${esc(citation(m.where))}</b><blockquote>${esc(m.excerpt)}</blockquote>${attachments.has(id) ? button("preview", t("files"), attachments.get(id)) : ""}</article>`,
       );
       body.scrollTop = 0;
       if (p && doc.scans[id].format === "PDF" && attachments.has(id)) {
@@ -735,20 +671,17 @@ export function lab(view, commit, run) {
             const [id, index] = key.split("|");
             return { id, index };
           }),
+          title,
+          citation,
         ),
       );
       checked.clear();
     } else if (k === "merge" || k === "dismiss") {
       const [a, b] = ref.split("|");
-      if (
-        k === "merge" &&
-        !confirm(l("Об’єднати картки? Залишиться ", "Merge these records? Keep ") + name(a) + "?")
-      )
-        return;
+      if (k === "merge" && !confirm(t("mergePrompt") + " " + name(a) + "?")) return;
       await save(k, (d) => {
         if (k === "dismiss") (d.dismissed ??= []).push([a, b]);
-        else if (!mergeNodes(d, a, b))
-          throw Error(l("Перевір зв’язки власності.", "Review ownership links first."));
+        else if (!mergeNodes(d, a, b)) throw Error(t("checkRoles"));
       });
     } else if (k === "reset") await save("dismiss", (d) => (d.dismissed = []));
     else if (k === "parse") {
@@ -774,7 +707,10 @@ export function lab(view, commit, run) {
       const el = body.querySelector("#flow" + ref);
       body.querySelectorAll(".labNet").forEach((x) => (x.hidden = true));
       el.hidden = false;
-      chart("flow" + ref, flows.find((f) => f.currency === ref).flows);
+      chart(
+        "flow" + ref,
+        flows.find((f) => f.currency === ref).flows.map(([a, b, v]) => [a, b, fmt(v)]),
+      );
       el.scrollIntoView({ block: "center" });
       return;
     } else if (k === "claim" || k === "role") {
@@ -782,13 +718,9 @@ export function lab(view, commit, run) {
       for (const el of controls) if (!el.reportValidity()) return;
       if (k === "role") {
         const r = values("owner company role share start end source trust");
-        if (r.owner === r.company || ["owner", "parent"].includes(r.role) !== Number(r.share) > 0)
-          throw Error(
-            l(
-              "Для власника вкажи частку понад 0%. Для директора або засновника залиш порожньою. Обери різні вузли.",
-              "Use a positive share for owners only. Choose distinct nodes.",
-            ),
-          );
+        const needsShare = ["owner", "parent"].includes(r.role);
+        if (r.owner === r.company || needsShare !== Number(r.share) > 0)
+          throw Error(t("invalidRole"));
         await save("ownership", (d) =>
           (d.roles ??= []).push({
             ...r,
@@ -808,7 +740,7 @@ export function lab(view, commit, run) {
       await save("ownership", (d) => (d.roles.find((r) => r.id === ref).end = value || null));
     } else if (k === "delete") {
       const [key, id] = ref.split("|");
-      if (!confirm(t("confirm"))) return;
+      if (!confirm(t("deleteRecord"))) return;
       await save(
         { transfers: "statement", roles: "ownership", claims: "claim" }[key],
         (d) => (d[key] = d[key].filter((x) => x.id !== id)),
@@ -823,19 +755,13 @@ export function lab(view, commit, run) {
       const id = read("companyId").toUpperCase();
       if (!/^[A-Z0-9]{8}$/.test(id)) throw Error(t("invalid"));
       const url = "https://find-and-update.company-information.service.gov.uk/company/" + id;
-      if (
-        confirm(
-          l("Передати номер у Companies House? ", "Send this number to Companies House? ") + url,
-        )
-      )
-        window.open(url, "_blank", "noopener,noreferrer");
+      if (confirm(t("sendRegistry") + " " + url)) window.open(url, "_blank", "noopener,noreferrer");
       return;
     }
     await display();
   }
   function count() {
-    body.querySelector('[data-lab="add"]').textContent =
-      l("Додати до графа", "Add to graph") + " · " + checked.size;
+    body.querySelector('[data-lab="add"]').textContent = t("addGraph") + " · " + checked.size;
   }
   async function busy(fn) {
     if (root.inert) return;
@@ -866,7 +792,14 @@ export function lab(view, commit, run) {
       busy(async () => {
         const f = input.files[0];
         if (f.size > 16384) throw Error(t("invalid"));
-        const manifest = JSON.parse(await f.text());
+        let manifest;
+        try {
+          manifest = JSON.parse(await f.text());
+        } catch {
+          throw Error(t("invalidManifest"));
+        }
+        if (!manifest || Array.isArray(manifest) || typeof manifest !== "object")
+          throw Error(t("invalidManifest"));
         const { name, permission, fields = {} } = manifest;
         const valid = (x) => typeof x === "string" && x.trim() && x.length <= 300;
         if (

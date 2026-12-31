@@ -177,6 +177,11 @@ def test_events_map_types_and_case_lock(tmp_path):
         assert "8 / 9" in page.inner_text("#stepStats")
         click("prevStep")
         assert "7 / 9" in page.inner_text("#stepStats")
+        page.select_option("#lang", "fr")
+        page.wait_for_selector("html[lang=fr] header:not([inert])")
+        assert "7 / 9" in page.inner_text("#stepStats")
+        page.select_option("#lang", "uk")
+        page.wait_for_selector("html[lang=uk] header:not([inert])")
         page.press("#position", "Home")
         assert page.input_value("#position") == "0"
         click("play")
@@ -421,10 +426,11 @@ def test_investigation_workflow(tmp_path):
 def test_investigation_lab(tmp_path, monkeypatch):
     playwright = pytest.importorskip("playwright.sync_api")
     monkeypatch.setenv("LINK_GRAPH_HOME", str(tmp_path))
-    from app import create_app
-    from desktop import local_server
-    from backend.evidence import attach
     from test_lab import CSV, photo
+
+    from app import create_app
+    from backend.evidence import attach
+    from desktop import local_server
 
     app = create_app(tmp_path)
     store = app.state.store
@@ -526,6 +532,93 @@ def test_investigation_lab(tmp_path, monkeypatch):
             hit("claim")
         assert "1990 / 2000" in page.inner_text("#labBody")
         tab("audit")
-        assert "merge" in page.inner_text("#labBody")
+        assert "Об’єднання карток" in page.inner_text("#labBody")
+        assert not errors
+        browser.close()
+
+
+def test_switch_languages_in_encrypted_case(tmp_path):
+    playwright = pytest.importorskip("playwright.sync_api")
+    from app import create_app
+    from backend.locales import messages
+    from desktop import local_server
+
+    errors = []
+    with local_server(create_app(tmp_path)) as url, playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("BROWSER_BIN"))
+        page = browser.new_page(viewport={"width": 1280, "height": 780}, locale="en-US")
+        page.set_default_timeout(7000)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+
+        def click(action):
+            page.locator(f'[data-action="{action}"]:visible').first.click()
+
+        def submit():
+            page.click("dialog button[type=submit]")
+            page.wait_for_selector("dialog", state="hidden")
+
+        click("new")
+        page.fill("dialog [name=name]", "Київ 北京")
+        page.check("input[name=secure]")
+        for key in ["password", "confirmPassword"]:
+            page.fill(f"dialog [name={key}]", "local-test-password")
+        submit()
+        click("add")
+        page.fill("dialog [name=label]", "München")
+        submit()
+        start = page.evaluate("performance.timeOrigin")
+        for code in ["fr", "zh", "de", "ru", "uk", "en"]:
+            t = messages(code)
+            page.select_option("#lang", code)
+            page.wait_for_selector(f"html[lang={code}] #work:not([inert]):visible")
+            assert page.evaluate("performance.timeOrigin") == start
+            assert (
+                page.inner_text("#lang option:checked")
+                == {
+                    "uk": "Українська",
+                    "en": "English",
+                    "de": "Deutsch",
+                    "zh": "简体中文",
+                    "ru": "Русский",
+                    "fr": "Français",
+                }[code]
+            )
+            assert page.get_attribute("#lang", "aria-label") == t["language"]
+            assert "München" in page.inner_text("#items")
+            assert t["lab"] in page.inner_text("#modes")
+            click("lab")
+            for key in (
+                "forensics",
+                "findings",
+                "resolution",
+                "finance",
+                "companies",
+                "conflicts",
+                "audit",
+                "plugins",
+            ):
+                page.locator("#lab nav button", has_text=t[key]).first.click()
+                page.wait_for_selector("#lab:not([inert]) #labBody h2")
+                assert page.inner_text("#labBody h2") == t[key]
+                if key == "audit":
+                    assert t["action.add"] in page.inner_text("#labBody")
+                if key == "finance":
+                    assert t["chooseFile"] in page.inner_text("#labBody")
+            click("close")
+            click("export")
+            assert f"lang={code}" in page.get_attribute(
+                "#formats a[href*='/export/html']", "href"
+            )
+            click("close")
+        click("undo")
+        page.locator("#items .entry").wait_for(state="hidden")
+        click("redo")
+        page.locator("#items .entry").wait_for()
+        click("lock")
+        page.wait_for_selector("#dashboard:visible")
+        page.reload()
+        page.wait_for_selector("html[lang=en] #cards")
+        assert "Київ" not in page.inner_text("#cards")
         assert not errors
         browser.close()

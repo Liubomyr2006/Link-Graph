@@ -14,6 +14,7 @@ import {
 import {
   definition,
   kindName,
+  edgeCaption,
   manageTypes,
   propertyEditor,
   readProperties,
@@ -28,9 +29,11 @@ import {
   confirmSecret,
   releaseURLs,
 } from "./modules/access.js";
-import { t } from "./i18n.js";
+import { t, loadLanguage, setLanguage } from "./i18n.js";
 import {
   $,
+  fileInput,
+  fileLabel,
   esc,
   icon,
   btn,
@@ -106,7 +109,12 @@ function syncWindow() {
   pendingSync = pendingSync
     .then(() =>
       api(
-        "window?dirty=" + !!window.pendingChanges + "&message=" + encodeURIComponent(t("leave")),
+        "window?lang=" +
+          document.documentElement.lang +
+          "&dirty=" +
+          !!window.pendingChanges +
+          "&message=" +
+          encodeURIComponent(t("leave")),
         "POST",
       ),
     )
@@ -325,13 +333,24 @@ async function home() {
     }
   };
 }
-async function workspace(data) {
-  explorer.close();
+async function workspace(data, refresh = false) {
   const all = await api("cases");
-  adopt(data);
+  const mode = refresh && explorer.active() && $("#modes .active")?.dataset.action;
+  const step = explorer.moment().step;
+  const inputs = new Map();
+  if (refresh)
+    for (const key of ["#type", "#filter", "#query", "#comment textarea"]) {
+      const field = $(key);
+      if (field) inputs.set(key, field.value);
+    }
+  explorer.close();
+  if (!refresh) adopt(data);
+  else state();
   sessionStorage.active = view.id;
-  $("#work").classList.toggle("no-left", innerWidth <= 850);
-  $("#work").classList.toggle("no-right", innerWidth <= 850);
+  if (!refresh) {
+    $("#work").classList.toggle("no-left", innerWidth <= 850);
+    $("#work").classList.toggle("no-right", innerWidth <= 850);
+  }
   $("#dashboard").hidden = true;
   $("#work").hidden = false;
   top();
@@ -400,9 +419,12 @@ async function workspace(data) {
     if (name === "group") layoutGroups();
     else g.layout(name);
   };
-  g.set(doc, [], true);
-  items();
+  g.set(doc, refresh ? g.selected() : [], !refresh);
   inspect();
+  for (const [key, value] of inputs) if ($(key)) $(key).value = value;
+  items();
+  setLink(linking);
+  if (mode) await explorer.show(mode, step);
 }
 function refreshTypes() {
   const prev = $("#type").value;
@@ -575,14 +597,16 @@ function connect(a, b, e) {
   modal(
     t("link"),
     `<p>${esc(node(a).label)} → ${esc(node(b).label)}</p>` +
-      field("label", e?.label) +
+      field("label", e && (e.caption ? edgeCaption(doc, e) : e.label)) +
       `<label>${t("relation")}<select name="relation">${typeOptions(doc, relations, "edge", e?.relation)}</select></label><div class="attributes" id="attrs"></div>` +
       `<label class="check"><input type="checkbox" name="both" ${e?.bidirectional ? "checked" : ""}>${t("both")}</label>`,
     (f) =>
       change("link", () => {
         const obj = e || edge(a, b);
+        const automatic = e?.caption && f.label === edgeCaption(doc, e);
         Object.assign(obj, {
-          label: f.label || kindName(doc, f.relation),
+          label: automatic ? e.label : f.label.trim(),
+          caption: automatic ? e.caption : "",
           properties: readProperties(doc, f.relation, f),
           relation: f.relation,
           bidirectional: !!f.both,
@@ -632,14 +656,29 @@ async function search(expand = false) {
         doc.nodes.push(added);
       }
     }
+    const captions = new Map([
+      ["GitHub profile", "githubProfile"],
+      ["public email", "publicEmail"],
+      ["website", "website"],
+      ["company", "company"],
+      ["display name", "displayName"],
+      ["owns repository", "ownsRepo"],
+      ["possible GitHub account", "possibleGithub"],
+    ]);
     for (const item of result.edges) {
+      const caption = captions.get(item.label);
       const a = mapping.get(item.source),
         b = mapping.get(item.target);
       if (
         a !== b &&
-        !doc.edges.some((e) => e.source === a && e.target === b && e.label === item.label)
+        !doc.edges.some(
+          (e) =>
+            e.source === a &&
+            e.target === b &&
+            (e.label === item.label || (caption && e.caption === caption)),
+        )
       )
-        doc.edges.push(edge(a, b, item.label));
+        doc.edges.push(caption ? { ...edge(a, b), caption } : edge(a, b, item.label));
     }
   });
   g.fit();
@@ -650,7 +689,7 @@ function fileDialog() {
   modal(
     t("attach"),
     `<small>${t("selected")}: ${parents.length} · 25 MB</small>
- <label>${t("files")}<input type="file" name="files" multiple></label><label>${t("folder")}<input type="file" name="folder" multiple webkitdirectory></label>` +
+ <label>${t("files")}${fileInput('name="files" multiple', "chooseFiles")}</label><label>${t("folder")}${fileInput('name="folder" multiple webkitdirectory', "chooseFolder")}</label>` +
       field("source") +
       field("url", "", "url"),
     async (f, form) => {
@@ -701,6 +740,8 @@ function fileDialog() {
           } catch (error) {
             if (completed) {
               form.elements.files.value = form.elements.folder.value = "";
+              fileLabel(form.elements.files);
+              fileLabel(form.elements.folder);
               throw Error(
                 error.message + " · " + t("saved") + " " + completed + "/" + progress.max,
               );
@@ -1163,11 +1204,29 @@ document.addEventListener("change", async (e) => {
     try {
       while (busy) await new Promise((resolve) => setTimeout(resolve, 30));
       await locked(async () => {
-        localStorage.language = language;
-        await preferences();
-        location.reload();
+        const current = document.documentElement.lang;
+        const next = await loadLanguage(language);
+        localStorage.language = next;
+        try {
+          await preferences();
+        } catch (error) {
+          localStorage.language = current;
+          throw error;
+        }
+        setLanguage(next);
+        $("#popup").hidden = $("#toast").hidden = true;
+        if (doc) await workspace(view, true);
+        else {
+          const query = $("#findCase")?.value;
+          await home();
+          if (query) {
+            $("#findCase").value = query;
+            $("#findCase").dispatchEvent(new Event("input"));
+          }
+        }
       });
     } catch (err) {
+      e.target.value = document.documentElement.lang;
       notify(err.message);
     }
   }
@@ -1262,12 +1321,10 @@ window.addEventListener("beforeunload", (e) => {
 window.addEventListener("pywebviewready", syncWindow);
 async function init() {
   const stored = await api("settings");
-  const previous = document.documentElement.lang;
   for (const k of prefs) if (stored[k]) localStorage.setItem(k, stored[k]);
-  if (stored.language && stored.language !== previous) {
-    location.reload();
-    return;
-  }
+  const language = await loadLanguage(localStorage.language);
+  localStorage.language = language;
+  setLanguage(language);
   for (const side of ["l", "r"])
     if (localStorage[side])
       document.documentElement.style.setProperty("--" + side, localStorage[side]);

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 (unreleased)
+
+- The installer, investigation tools and reports now support Ukrainian, English, German, French, Russian and Simplified Chinese.
+- Changing the language keeps an unlocked case open and preserves undo history and the timeline position.
+- Statement imports recognize local column names. Chinese names and addresses retain their characters during matching.
+- Deleting a transaction, ownership record or claim now prompts for that record only.
+- Create a backup before editing a case with 0.4.1. Older clients may reject the new automatic connection captions.
+
 ## 0.4.0 (unreleased)
 
 - Added a case investigation panel for file metadata, linked text excerpts, duplicate review and manual entity merging.

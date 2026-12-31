@@ -1,8 +1,8 @@
-# Link Graph 0.4.0
+# Link Graph 0.4.1
 
 Back up your SQLite database before running this version. Opening an older case keeps its existing records. Saving adds fields that older builds cannot edit. Use an isolated LINK_GRAPH_HOME directory to try a copy.
 
-Open a case and choose **Investigation** or **Розслідування**. The panel uses Ukrainian and English. Its changes create saved revisions even if autosave is off. Restore an earlier revision to undo a merge or import.
+Open a case and choose **Investigation**. The language selector supports Ukrainian, English, German, French, Russian and Simplified Chinese. Switching languages keeps the current case unlocked. Its changes create saved revisions even if autosave is off. Restore an earlier revision to undo a merge or import.
 
 ## Try the included cases
 

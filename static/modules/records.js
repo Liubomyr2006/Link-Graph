@@ -95,7 +95,7 @@ export function recordScan(doc, id, scan) {
   });
 }
 
-export function promote(doc, items) {
+export function promote(doc, items, title = (k) => k, citation = (s) => s) {
   const existing = new Set(doc.edges.map((e) => e.label + "|" + e.source));
   const sources = new Map(doc.nodes.map((n) => [n.id, n]));
   for (const { id, index } of items) {
@@ -106,7 +106,7 @@ export function promote(doc, items) {
     existing.add(label + "|" + id);
     const nid = crypto.randomUUID(),
       i = doc.nodes.length;
-    const origin = source.label + " · " + m.where;
+    const origin = source.label + " · " + citation(m.where);
     doc.nodes.push({
       id: nid,
       label: m.value,
@@ -114,11 +114,11 @@ export function promote(doc, items) {
         { email: "email", domain: "domain", person: "profile", company: "profile" }[m.kind] ||
         "input",
       position: { x: (i % 7) * 175, y: Math.floor(i / 7) * 120 },
-      data: { source: origin, tag: m.kind },
+      data: { source: origin, tag: title(m.kind) },
       profile: { documents: [id], sources: [origin] },
     });
     doc.notes[nid] = m.excerpt;
-    doc.edges.push({ id: crypto.randomUUID(), label, source: id, target: nid });
+    doc.edges.push({ id: crypto.randomUUID(), label, caption: "mention", source: id, target: nid });
   }
 }
 

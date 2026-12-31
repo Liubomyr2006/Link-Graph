@@ -1,5 +1,5 @@
 import { t } from "../i18n.js";
-import { $, api, btn, esc, icon, modal, notify } from "./ui.js";
+import { fileInput, $, api, btn, esc, icon, modal, notify } from "./ui.js";
 import { confirmSecret, passwordInputs, saveFile } from "./access.js";
 
 function secretFields() {
@@ -38,7 +38,7 @@ export function backupSecure() {
 export function unpack() {
   modal(
     t("backupUnpack"),
-    `<p>${t("backupWarning")}</p><input type="file" name="file" accept=".lgbackup" required>` +
+    `<p>${t("backupWarning")}</p>${fileInput('name="file" accept=".lgbackup" required', "chooseFile")}` +
       passwordInputs(false),
     (_, form) => download("backup/unpack", new FormData(form), "linkgraph-v2.sqlite3"),
     "download",
@@ -47,7 +47,7 @@ export function unpack() {
 export function importCase(apply) {
   modal(
     t("import"),
-    `<p>${t("importHint")}</p><input type="file" name="file" required accept=".json,.zip,.lgcase"><fieldset id="archivePassword" disabled hidden>${passwordInputs(false)}<small>${t("importProtected")}</small></fieldset>`,
+    `<p>${t("importHint")}</p>${fileInput('name="file" required accept=".json,.zip,.lgcase"', "chooseFile")}<fieldset id="archivePassword" disabled hidden>${passwordInputs(false)}<small>${t("importProtected")}</small></fieldset>`,
     (_, form) => apply(new FormData(form)),
     "import",
   );
@@ -85,7 +85,14 @@ export function exportsMenu(view, doc) {
     $("#privacyHint").hidden = !privacy;
     $("#formats").innerHTML = (privacy ? formats : ["zip", "json", ...formats])
       .map((fmt) => {
-        const target = path + fmt + "?rev=" + view.rev + (privacy ? "&redact=true" : "");
+        const target =
+          path +
+          fmt +
+          "?rev=" +
+          view.rev +
+          "&lang=" +
+          document.documentElement.lang +
+          (privacy ? "&redact=true" : "");
         return `<a href="/api/${esc(target)}" download>${icon("download")} ${fmt.toUpperCase()}</a>`;
       })
       .join("");
@@ -121,7 +128,6 @@ export function exportsMenu(view, doc) {
     );
 }
 
-// The screen passphrase only guards the current window. Case encryption is separate.
 let check, salt;
 async function fingerprint(value) {
   const key = await crypto.subtle.importKey(

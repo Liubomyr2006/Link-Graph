@@ -53,7 +53,7 @@ def classify(query: str) -> Literal["email", "domain", "username"]:
         return "domain"
     if re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})", value):
         return "username"
-    raise HTTPException(status_code=400, detail="Введіть нікнейм, email або домен")
+    raise HTTPException(status_code=400, detail="query")
 
 
 def build_graph(
@@ -106,9 +106,9 @@ async def github_user(username: str) -> list[tuple[str, str, str]]:
         )
 
     if response.status_code == 404:
-        raise HTTPException(status_code=404, detail="GitHub-користувача не знайдено")
+        raise HTTPException(status_code=404, detail="missing")
     if response.status_code in (403, 429):
-        raise HTTPException(status_code=429, detail="Перевищено ліміт GitHub API")
+        raise HTTPException(status_code=429, detail="limit")
     response.raise_for_status()
     user = response.json()
 
@@ -138,7 +138,7 @@ async def github_repositories(username: str) -> list[tuple[str, str, str]]:
             headers=github_headers(),
         )
     if response.status_code in (403, 429):
-        raise HTTPException(status_code=429, detail="Перевищено ліміт GitHub API")
+        raise HTTPException(status_code=429, detail="limit")
     response.raise_for_status()
     repos = response.json()
     return [
@@ -186,7 +186,7 @@ async def search(request: SearchRequest) -> Graph:
                 headers=github_headers(),
             )
         if response.status_code in (403, 429):
-            raise HTTPException(status_code=429, detail="Перевищено ліміт GitHub API")
+            raise HTTPException(status_code=429, detail="limit")
         response.raise_for_status()
         values = [
             ("profile", profile["html_url"], "possible GitHub account")
@@ -209,7 +209,7 @@ async def expand(request: ExpandRequest) -> Graph:
         return build_graph(
             request.node_id, "domain", await dns_records(request.node_id)
         )
-    raise HTTPException(status_code=400, detail="Цей тип вузла не підтримує розширення")
+    raise HTTPException(status_code=400, detail="type")
 
 
 @router.post("/api/link-meta")
@@ -269,6 +269,4 @@ async def link_metadata(request: LinkMetadataRequest) -> dict:
             "content_type": response.headers.get("content-type", ""),
         }
     except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError) as error:
-        raise HTTPException(
-            status_code=502, detail=f"Не вдалося прочитати посилання: {error}"
-        )
+        raise HTTPException(status_code=502, detail="unavailable") from error

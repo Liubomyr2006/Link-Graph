@@ -70,7 +70,13 @@ def attach(store, cid, rev, uploads, targets, source, folder):
             )
             for parent in parents:
                 doc["edges"].append(
-                    dict(id=uid(), source=parent, target=nid, label="evidence")
+                    dict(
+                        id=uid(),
+                        source=parent,
+                        target=nid,
+                        label="",
+                        caption="evidence",
+                    )
                 )
             return nid
 

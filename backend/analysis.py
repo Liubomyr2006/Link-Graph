@@ -57,9 +57,7 @@ TABLE = str.maketrans(
 def normalize(value):
     text = unicodedata.normalize("NFKD", value.casefold().translate(TABLE))
     return " ".join(
-        re.findall(
-            "[a-z0-9]+", "".join(c for c in text if not unicodedata.combining(c))
-        )
+        re.findall(r"[^\W_]+", "".join(c for c in text if not unicodedata.combining(c)))
     )
 
 
@@ -132,13 +130,17 @@ def matches(doc):
         }
         for key, v in n.properties.items():
             if (
-                key.casefold()
+                key.strip().casefold()
                 in {
                     "date of birth",
                     "birth date",
                     "дата народження",
                     "dob",
                     "geburtsdatum",
+                    "date de naissance",
+                    "дата рождения",
+                    "出生日期",
+                    "生日",
                 }
                 and v.strip()
             ):
@@ -205,7 +207,17 @@ def corporate(doc, at, root):
             addresses[normalize(c.value)].add(c.subject)
     for node in doc.nodes:
         for key, val in node.properties.items():
-            if key.casefold() in ("address", "адреса", "adresse", "registered address"):
+            if key.strip().casefold() in (
+                "address",
+                "адреса",
+                "adresse",
+                "registered address",
+                "адрес",
+                "地址",
+                "注册地址",
+                "geschäftsanschrift",
+                "siège social",
+            ):
                 addresses[normalize(val)].add(node.id)
     totals = defaultdict(Decimal)
     limited = False

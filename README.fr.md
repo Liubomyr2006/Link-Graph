@@ -4,7 +4,7 @@
 
 [Version 0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Exécuter depuis les sources](#exécuter-depuis-les-sources)
 
-**La version 0.4.0 est disponible à partir des sources.** Ouvrez **Enquête** pour examiner les documents, comparer les profils, suivre les virements, calculer les participations et consulter le journal. [Guide et exemples en anglais](docs/INVESTIGATION.md). Les téléchargements Windows ci-dessous correspondent à la version 0.3.0. Sauvegardez la base avant de changer de version.
+**La version 0.4.1 est disponible à partir des sources.** Ouvrez **Enquête** pour examiner les documents, comparer les profils, suivre les virements, calculer les participations et consulter le journal. [Guide et exemples en anglais](docs/INVESTIGATION.md). Les téléchargements Windows ci-dessous correspondent à la version 0.3.0. Sauvegardez la base avant de changer de version.
 
 Avec Link Graph, vous pouvez représenter les liens entre les éléments d’une enquête au fil de vos recherches. Reliez un profil à un dépôt ou joignez à un nom de domaine un document qui le mentionne. Si un lien reste à confirmer, choisissez *Possible*. Il apparaîtra en pointillés sur le graphe.
 
@@ -28,7 +28,7 @@ Si les empreintes diffèrent, n’exécutez pas le fichier. Une empreinte identi
 
 ## Ouvrir le dossier de la capture d’écran
 
-Au premier démarrage, l’interface est en ukrainien. Choisissez **EN** en haut à droite pour retrouver les libellés anglais utilisés dans ce guide. Sur le tableau de bord, cliquez sur **Open example**. L’application crée un dossier distinct nommé `Aurora / 01` à partir de données fictives.
+Au premier démarrage, l’interface est en ukrainien. Choisissez **English** en haut à droite pour retrouver les libellés anglais utilisés dans ce guide. Sur le tableau de bord, cliquez sur **Open example**. L’application crée un dossier distinct nommé `Aurora / 01` à partir de données fictives.
 
 Aucun trait ne relie directement `Mira` à `aurora.example`. Dans **Graph analysis**, sélectionnez ces deux nœuds et cliquez sur **Common neighbors**. Le projet `Aurora` et le dépôt `Index` apparaissent en surbrillance.
 
@@ -126,7 +126,7 @@ Pour restaurer une sauvegarde, fermez Link Graph et déplacez la base actuelle e
 
 ## Rapports et limites
 
-Cliquez sur le crayon à côté du nom du dossier pour ajouter une description et vos conclusions. Les titres des rubriques des rapports PDF, DOCX et HTML sont en anglais. Choisissez CSV pour un tableur, PNG pour une image ou GraphML pour ouvrir le graphe dans un autre éditeur.
+Cliquez sur le crayon à côté du nom du dossier pour ajouter une description et vos conclusions. Les titres et statuts des rapports PDF, DOCX, HTML et CSV suivent la langue de l’interface. Les données saisies conservent leur langue d’origine. Choisissez CSV pour un tableur, PNG pour une image ou GraphML pour ouvrir le graphe dans un autre éditeur.
 
 Dans la fenêtre d’export, cochez **Hide personal data** pour conserver uniquement les nœuds numérotés et leurs liens. Avant de partager le résultat, vérifiez si la structure du graphe suffit à identifier le dossier.
 

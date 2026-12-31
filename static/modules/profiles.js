@@ -1,5 +1,5 @@
 import { t } from "../i18n.js";
-import { $, esc, icon, area, field, modal, notify } from "./ui.js";
+import { fileInput, fileLabel, $, esc, icon, area, field, modal, notify } from "./ui.js";
 import { kindName } from "./entities.js";
 import { types } from "./graph.js";
 import { ordered } from "./chronology.js";
@@ -49,7 +49,7 @@ export function profiles(doc, change, selected, goToEvent) {
       t("profile") + " · " + node.label,
       `<div id="editProfile">
       <div class="identity"><div id="portrait">${avatar(node)}</div><div>
-      <label>${t("photo")}<input type="file" id="photoFile" accept="image/png,image/jpeg,image/webp"></label>
+      <label>${t("photo")}${fileInput('id="photoFile" accept="image/png,image/jpeg,image/webp"', "chooseFile")}</label>
       <button type="button" class="quiet" id="resetPhoto">${t("clearPhoto")}</button></div></div>
       ${field("full_name", data.full_name || node.label, "text", 'maxlength="300"')}
       <small>${t("lineHelp")}</small>
@@ -99,6 +99,7 @@ export function profiles(doc, change, selected, goToEvent) {
     $("#resetPhoto").onclick = () => {
       revision++;
       input.value = "";
+      fileLabel(input);
       photo = "";
       draw();
     };

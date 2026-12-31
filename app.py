@@ -13,7 +13,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from backend import archives, evidence, providers, reports, lab
+from backend import archives, evidence, lab, providers, reports
+from backend.locales import Language
 from backend.models import (
     Change,
     ChangePassword,
@@ -32,7 +33,7 @@ STATIC = Path(__file__).resolve().parent / "static"
 def create_app(root=None):
     mimetypes.add_type("application/javascript", ".js")
     mimetypes.add_type("text/css", ".css")
-    service = FastAPI(title="Link Graph Desktop", version="0.4.0")
+    service = FastAPI(title="Link Graph Desktop", version="0.4.1")
     service.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
     )
@@ -253,7 +254,9 @@ def create_app(root=None):
         )
 
     @service.get("/api/cases/{cid}/export/{fmt}")
-    def export(cid: str, fmt: str, rev: int, redact: bool = False):
+    def export(
+        cid: str, fmt: str, rev: int, redact: bool = False, lang: Language = "en"
+    ):
         kinds = {
             "zip": "application/zip",
             "html": "text/html",
@@ -296,7 +299,9 @@ def create_app(root=None):
         content = (
             json.dumps(view["document"], ensure_ascii=False, indent=2)
             if fmt == "json"
-            else reports.report(reports.redacted(view) if redact else view, fmt)
+            else reports.report(
+                reports.redacted(view, lang) if redact else view, fmt, lang
+            )
         )
         store.record(cid, "export." + fmt + (".redacted" if redact else ""), rev)
         return Response(content, **params)

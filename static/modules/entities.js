@@ -1,4 +1,4 @@
-import { t } from "../i18n.js";
+import { t, translate, citation } from "../i18n.js";
 import { $, esc, icon, btn, options, field, area, modal, notify } from "./ui.js";
 
 const glyphs = [
@@ -25,6 +25,32 @@ const glyphs = [
 ];
 export const definition = (doc, id) => doc.types?.find((x) => x.id === id);
 export const kindName = (doc, id) => definition(doc, id)?.name || t(id === "link" ? "url" : id);
+
+export function edgeCaption(doc, e) {
+  if (e.caption === "mention") {
+    const [kind, where, ...value] = e.label.split(" · ");
+    if (!value.length) return e.label;
+    const name = ["ip", "iban"].includes(kind)
+      ? kind.toUpperCase()
+      : [
+            "email",
+            "domain",
+            "company",
+            "person",
+            "registration",
+            "address",
+            "date",
+            "phone",
+          ].includes(kind)
+        ? t(kind)
+        : kind;
+    return [name, citation(where), ...value].join(" · ");
+  }
+  return e.label || (e.caption ? t(e.caption) : kindName(doc, e.relation || "related"));
+}
+function glyphName(name) {
+  return translate("glyph." + name, t(name === "link" ? "url" : name === "user" ? "person" : name));
+}
 
 export function typeOptions(doc, builtins, kind, current) {
   return options(
@@ -114,7 +140,7 @@ export function manageTypes(doc, change, refresh) {
         entry?.kind,
       )}</select>` +
         field("typeName", entry?.name, "text", 'required maxlength="200"') +
-        `<label>${t("symbol")}</label><div class="symbols">${glyphs.map((name, i) => `<label title="${name}"><input type="radio" name="glyph" value="${name}" ${entry ? (entry.icon === name ? "checked" : "") : i === 0 ? "checked" : ""}>${icon(name)}</label>`).join("")}</div>` +
+        `<label>${t("symbol")}</label><div class="symbols">${glyphs.map((name, i) => `<label title="${glyphName(name)}"><input aria-label="${glyphName(name)}" type="radio" name="glyph" value="${name}" ${entry ? (entry.icon === name ? "checked" : "") : i === 0 ? "checked" : ""}>${icon(name)}</label>`).join("")}</div>` +
         field("color", entry?.color || "#42acaa", "color") +
         area("attrs", entry?.fields.join("\n") || ""),
       (f) => {

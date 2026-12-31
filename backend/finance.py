@@ -11,12 +11,29 @@ from statistics import median
 from openpyxl import load_workbook
 
 from backend.documents import check_office
+from backend.locales import LANGUAGES, messages
 from backend.records import Transfer
 
 COLUMNS = {
     "day": ["date", "day", "дата", "дата операції", "datum", "booking date", "posted"],
-    "sender": ["from", "sender", "payer", "відправник", "платник", "debit account"],
+    "sender": [
+        "from",
+        "плательщик",
+        "auftraggeber",
+        "absender",
+        "émetteur",
+        "转出方",
+        "sender",
+        "payer",
+        "відправник",
+        "платник",
+        "debit account",
+    ],
     "recipient": [
+        "empfänger",
+        "получатель",
+        "destinataire",
+        "转入方",
         "to",
         "recipient",
         "receiver",
@@ -25,18 +42,41 @@ COLUMNS = {
         "одержувач",
         "credit account",
     ],
-    "currency": ["currency", "валюта", "ccy", "währung"],
-    "amount": ["amount", "сума", "betrag", "value"],
-    "reference": ["reference", "id", "transaction id", "fitid", "номер операції"],
-    "account": ["account", "рахунок", "konto"],
+    "currency": ["currency", "货币", "devise", "валюта", "ccy", "währung"],
+    "amount": ["amount", "сумма", "montant", "金额", "сума", "betrag", "value"],
+    "reference": [
+        "reference",
+        "référence",
+        "referenz",
+        "交易号",
+        "id",
+        "transaction id",
+        "fitid",
+        "номер операції",
+    ],
+    "account": ["account", "счет", "账号", "рахунок", "konto"],
     "counterparty": ["counterparty", "name", "контрагент", "partner"],
 }
+
+
+for language in LANGUAGES:
+    translations = messages(language)
+    for field in COLUMNS:
+        key = {"day": "date", "amount": "sum"}.get(field, field)
+        COLUMNS[field].append(translations[key].casefold())
 
 
 def day(value):
     if isinstance(value, datetime):
         return value.date()
-    for fmt in ("%Y-%m-%d", "%d.%m.%Y", "%Y%m%d", "%d/%m/%Y", "%Y-%m-%d %H:%M:%S"):
+    for fmt in (
+        "%Y-%m-%d",
+        "%d.%m.%Y",
+        "%Y%m%d",
+        "%d/%m/%Y",
+        "%Y年%m月%d日",
+        "%Y-%m-%d %H:%M:%S",
+    ):
         try:
             return datetime.strptime(str(value).strip(), fmt).date()
         except ValueError:

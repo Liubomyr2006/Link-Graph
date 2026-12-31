@@ -1,5 +1,5 @@
 import { t } from "../i18n.js";
-import { $, esc, icon, options, modal } from "./ui.js";
+import { inputField, updateDate, $, esc, icon, options, modal } from "./ui.js";
 import { adjacency, metrics, paths, snapshot } from "./network.js";
 
 const palette = ["#8171ed", "#20a78b", "#de9241", "#d76583", "#438ccd", "#9d5bbe", "#bf8455"];
@@ -11,8 +11,8 @@ export function insights(doc, g, { at = "", step } = {}, preselected = []) {
   modal(
     t("analysis"),
     `<div id="insights">
-    <div id="networkControls"><label>${t("at")}<input type="date" id="asOf" value="${esc(at.slice(0, 10))}"></label>
-    <input type="time" aria-label="UTC" id="asTime" value="${esc(at.slice(11) || "23:59")}"><small id="atStep">${step === 0 ? t("initial") : ""}</small>
+    <div id="networkControls"><label>${t("at")}${inputField("date", at.slice(0, 10), 'id="asOf"')}</label>
+    ${inputField("time", at.slice(11) || "23:59", 'id="asTime" aria-label="UTC"')}<small id="atStep">${step === 0 ? t("initial") : ""}</small>
     <button id="wholeCase" type="button">${t("wholeCase")}</button><span class="grow"></span><small id="networkCount"></small></div>
     <div id="networkTabs">${keys.map((k, i) => `<button type="button" data-stat="${k}">${icon(glyphs[i])}${t(k)}</button>`).join("")}</div>
     <div class="networkGrid"><aside><div id="explain"></div><div id="pathFilter" hidden>
@@ -186,7 +186,10 @@ export function insights(doc, g, { at = "", step } = {}, preselected = []) {
           const note =
             key === "keyNodes"
               ? "PageRank " +
-                (100 * rank[i][1]).toFixed(2) +
+                (100 * rank[i][1]).toLocaleString(document.documentElement.lang, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                }) +
                 "% · " +
                 t("neighbors") +
                 " " +
@@ -254,6 +257,8 @@ export function insights(doc, g, { at = "", step } = {}, preselected = []) {
   $("#wholeCase").onclick = () => {
     $("#asOf").value = "";
     $("#asTime").value = "23:59";
+    updateDate($("#asOf"));
+    updateDate($("#asTime"));
     byDate();
   };
   for (const b of root.querySelectorAll("[data-stat]")) b.onclick = () => show(b.dataset.stat);

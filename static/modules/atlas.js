@@ -28,7 +28,9 @@ export function createAtlas(holder, events, add, select, doc) {
     zoomAnimation: false,
     fadeAnimation: false,
   });
-  L.control.zoom({ position: "topright" }).addTo(tile);
+  L.control
+    .zoom({ position: "topright", zoomInTitle: t("in"), zoomOutTitle: t("out") })
+    .addTo(tile);
   L.control.scale({ position: "bottomleft", imperial: false }).addTo(tile);
   const dark = !document.body.classList.contains("light");
   const terrain = L.layerGroup().addTo(tile);
@@ -133,6 +135,7 @@ export function createAtlas(holder, events, add, select, doc) {
         active = step === index;
       const pin = L.marker(points[i], {
         title: event.title,
+        alt: event.title,
         zIndexOffset: active ? 5000 : i,
         icon: L.divIcon({
           className: "geoPin" + (active ? " currentPin" : ""),

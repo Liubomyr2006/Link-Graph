@@ -1,11 +1,11 @@
-import { definition, kindName, properties, typeOptions } from "./entities.js";
-import { t, languages } from "../i18n.js";
+import { definition, kindName, edgeCaption, properties, typeOptions } from "./entities.js";
+import { t, languages, actionName } from "../i18n.js";
 import { icon, btn, esc, options, date } from "./ui.js";
 import { types } from "./graph.js";
 import { analyze } from "./analysis.js";
 
 export const settings = () =>
-  `<select id="lang" aria-label="Language">${options(Object.entries(languages), document.documentElement.lang)}</select>${btn("theme", document.body.classList.contains("light") ? "moon" : "sun")}`;
+  `<select id="lang" aria-label="${t("language")}">${options(Object.entries(languages), document.documentElement.lang)}</select>${btn("theme", document.body.classList.contains("light") ? "moon" : "sun")}`;
 const metric = (glyph, key, count) =>
   `<div class="metric">${icon(glyph)}<div><span>${t(key)}</span><strong>${count}</strong></div></div>`;
 export function dashboard(items) {
@@ -51,7 +51,7 @@ export function left(view) {
   const doc = view.document;
   return `<div class="pad"><div class="row"><h2>${esc(doc.name)}</h2>${btn("metadata", "pencil", "", "quiet")}</div>
  <select id="switch" aria-label="${t("cases")}"></select>
- <form id="lookup" class="row"><input id="query" placeholder="${t("query")}" required minlength="2" maxlength="300">${btn("search", "search")}</form>
+ <form id="lookup" class="row"><input id="query" title="${t("invalidQuery")}" placeholder="${t("query")}" required minlength="2" maxlength="300">${btn("search", "search")}</form>
  <div class="row">${btn("add", "plus", "add", "primary")}${btn("link", "link", "link")}</div>
  <div class="row check"><input id="auto" type="checkbox" ${localStorage.auto !== "off" ? "checked" : ""}><label for="auto">${t("auto")}</label></div>
  <div class="tabs">${btn("list", "layers", "nodes", "quiet")}${btn("files", "paperclip", "files", "quiet")}</div>
@@ -81,7 +81,7 @@ export function panel(doc, tab, selection, view) {
       view.timeline
         .map(
           (h) =>
-            `<div class="record"><b>v${h.rev} · ${t(h.action)}</b><small>${date(h.at)}</small>${h.rev !== view.rev ? btn("restore", "rotate-ccw", "restore", "quiet", h.rev) : ""}</div>`,
+            `<div class="record"><b>v${h.rev} · ${esc(actionName(h.action))}</b><small>${date(h.at)}</small>${h.rev !== view.rev ? btn("restore", "rotate-ccw", "restore", "quiet", h.rev) : ""}</div>`,
         )
         .join("")
     );
@@ -122,7 +122,7 @@ export function panel(doc, tab, selection, view) {
   if (e)
     return (
       tabs +
-      `<h2>${esc(e.label || kindName(doc, e.relation))}</h2>${definition(doc, e.relation) ? `<span style="color:${definition(doc, e.relation).color}">${icon(definition(doc, e.relation).icon)} ${esc(kindName(doc, e.relation))}</span>` : ""}${properties(doc, e, e.relation)}<p>${[e.source, e.target].map((id) => esc(doc.nodes.find((n) => n.id === id).label)).join(e.bidirectional ? " ↔ " : " → ")}</p>${btn("edit", "pencil", "edit")}${btn("remove", "trash", "remove", "danger")}`
+      `<h2>${esc(edgeCaption(doc, e))}</h2>${definition(doc, e.relation) ? `<span style="color:${definition(doc, e.relation).color}">${icon(definition(doc, e.relation).icon)} ${esc(kindName(doc, e.relation))}</span>` : ""}${properties(doc, e, e.relation)}<p>${[e.source, e.target].map((id) => esc(doc.nodes.find((n) => n.id === id).label)).join(e.bidirectional ? " ↔ " : " → ")}</p>${btn("edit", "pencil", "edit")}${btn("remove", "trash", "remove", "danger")}`
     );
   if (!n)
     return (

@@ -1,3 +1,4 @@
+import { edgeCaption } from "./entities.js";
 import { $, icon, esc } from "./ui.js";
 
 export const types = {
@@ -141,6 +142,7 @@ export function graph(events) {
         ...doc.edges.map((e) => ({
           data: {
             ...e,
+            label: !e.label && !e.caption && e.relation === "related" ? "" : edgeCaption(doc, e),
             color: custom.get(e.relation)?.color || relations[e.relation || "related"],
             both: e.bidirectional ? "yes" : "no",
           },

@@ -12,6 +12,7 @@ from urllib.request import ProxyHandler, build_opener
 
 import uvicorn
 
+from backend.locales import LANGUAGES, Language, messages
 from database import root_path
 
 
@@ -62,7 +63,6 @@ def window_test_home():
             os.environ.pop("LINK_GRAPH_HOME", None)
         else:
             os.environ["LINK_GRAPH_HOME"] = previous
-        # WebView2 can keep writing its cache briefly after the window closes.
         for delay in (0, 0.1, 0.25, 0.5, 1, 2):
             if delay:
                 time.sleep(delay)
@@ -98,7 +98,17 @@ def main():
     testing = "--window-test" in sys.argv
 
     @app.post("/api/window", include_in_schema=False)
-    def pending(dirty: bool, message: str):
+    def pending(dirty: bool, message: str, lang: Language = "uk"):
+        t = messages(lang)
+        window.localization.update(
+            {
+                "global.ok": "OK",
+                "global.cancel": t["cancel"],
+                "global.quit": t["close"],
+                "global.save": t["save"],
+                "global.open": t["openFile"],
+            }
+        )
         window.confirm_close = dirty and not testing
         window.localization["global.quitConfirmation"] = message[:240]
         return {"ok": True}
@@ -164,6 +174,7 @@ def main():
             for path in (
                 "/",
                 "/static/app.js",
+                *(f"/static/locales/{lang}.json" for lang in LANGUAGES),
                 "/static/atlas/countries.json",
                 "/static/atlas/cities.json",
                 "/api/cases",
@@ -174,7 +185,7 @@ def main():
             return
         webview.settings["ALLOW_DOWNLOADS"] = True
         window = webview.create_window(
-            "Link Graph 0.4.0",
+            "Link Graph 0.4.1",
             url + "/window-check" if testing else url,
             width=1440,
             height=900,
@@ -229,8 +240,11 @@ if __name__ == "__main__":
             and "--window-test" not in sys.argv
         ):
             import ctypes
+            import locale
 
-            ctypes.windll.user32.MessageBoxW(
-                None, f"Link Graph could not start. See {log}", "Link Graph", 16
-            )
+            code = locale.windows_locale.get(
+                ctypes.windll.kernel32.GetUserDefaultUILanguage(), "en"
+            ).split("_")[0]
+            text = messages(code if code in LANGUAGES else "en")["startupError"]
+            ctypes.windll.user32.MessageBoxW(None, f"{text}\n{log}", "Link Graph", 16)
         raise

@@ -4,7 +4,7 @@
 
 [Release v0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Aus dem Quellcode starten](#aus-dem-quellcode-starten)
 
-**Version 0.4.0 ist als Quellcode verfügbar.** Unter **Ermittlung** können Sie Dokumente prüfen, Profile abgleichen, Zahlungen verfolgen, Beteiligungen berechnen und das Protokoll einsehen. [Anleitung und Beispiele auf Englisch](docs/INVESTIGATION.md). Die Windows-Downloads unten enthalten Version 0.3.0. Sichern Sie vor dem Wechsel die Datenbank.
+**Version 0.4.1 ist als Quellcode verfügbar.** Unter **Ermittlung** können Sie Dokumente prüfen, Profile abgleichen, Zahlungen verfolgen, Beteiligungen berechnen und das Protokoll einsehen. [Anleitung und Beispiele auf Englisch](docs/INVESTIGATION.md). Die Windows-Downloads unten enthalten Version 0.3.0. Sichern Sie vor dem Wechsel die Datenbank.
 
 Mit Link Graph halten Sie während einer Recherche fest, wie Personen, Dokumente und andere Objekte zusammenhängen. Verknüpfen Sie etwa ein Profil mit einem Repository oder hängen Sie ein Dokument an die darin erwähnte Domain an. Ist eine Verbindung noch unbestätigt, wählen Sie *Possible*. Im Graphen erscheint dann eine gestrichelte Linie.
 
@@ -28,7 +28,7 @@ Führen Sie die Datei bei einer Abweichung nicht aus. Ein übereinstimmender Has
 
 ## Den Beispielfall öffnen
 
-Beim ersten Start ist die Oberfläche auf Ukrainisch eingestellt. Wählen Sie oben rechts **EN**. Die folgenden Anleitungen verwenden die englischen Menübezeichnungen. Klicken Sie auf der Startseite auf **Open example**. Dadurch entsteht ein eigener Fall namens `Aurora / 01` mit fiktiven Daten.
+Beim ersten Start ist die Oberfläche auf Ukrainisch eingestellt. Wählen Sie oben rechts **English**. Die folgenden Anleitungen verwenden die englischen Menübezeichnungen. Klicken Sie auf der Startseite auf **Open example**. Dadurch entsteht ein eigener Fall namens `Aurora / 01` mit fiktiven Daten.
 
 Zwischen `Mira` und `aurora.example` verläuft keine direkte Linie. Wählen Sie in **Graph analysis** diese beiden Knoten aus und klicken Sie auf **Common neighbors**. Das Projekt `Aurora` und das Repository `Index` werden hervorgehoben.
 
@@ -126,7 +126,7 @@ Schließen Sie zur Wiederherstellung Link Graph und verschieben Sie die aktuelle
 
 ## Berichte und Größenbeschränkungen
 
-Klicken Sie auf das Stiftsymbol neben dem Fallnamen, um eine Beschreibung und Ihre Schlussfolgerungen zu ergänzen. PDF-, DOCX- und HTML-Berichte verwenden englische Überschriften. Wählen Sie CSV für eine Tabellenkalkulation, PNG für ein Bild oder GraphML zur Weiterbearbeitung in einem anderen Grapheditor.
+Klicken Sie auf das Stiftsymbol neben dem Fallnamen, um eine Beschreibung und Ihre Schlussfolgerungen zu ergänzen. Überschriften und Statusangaben in PDF, DOCX, HTML und CSV folgen der Sprache der Oberfläche. Ihre Eingaben bleiben unverändert. Wählen Sie CSV für eine Tabellenkalkulation, PNG für ein Bild oder GraphML zur Weiterbearbeitung in einem anderen Grapheditor.
 
 Wählen Sie im Exportfenster **Hide personal data**, um nur nummerierte Knoten und deren Verbindungen zu übernehmen. Prüfen Sie vor der Weitergabe, ob sich der Fall bereits anhand der Struktur des Graphen erkennen lässt.
 

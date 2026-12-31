@@ -4,7 +4,7 @@
 
 [Release v0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Run from source](#run-from-source)
 
-**0.4.0 is available from source.** Open **Investigation** in a case to review documents, compare profiles, trace transfers, calculate ownership and check the audit log. See the [guide and sample files](docs/INVESTIGATION.md). The Windows downloads below are for 0.3.0. Back up your database before switching versions.
+**0.4.1 is available from source.** Open **Investigation** in a case to review documents, compare profiles, trace transfers, calculate ownership and check the audit log. See the [guide and sample files](docs/INVESTIGATION.md). The Windows downloads below are for 0.3.0. Back up your database before switching versions.
 
 Link Graph lets you map an investigation as you work. Connect a profile to a repository or attach a document to a domain it mentions. If you’re still checking a lead, mark the connection as *Possible*. It appears as a dashed line on the graph.
 
@@ -28,7 +28,7 @@ If the hashes differ, don’t run the file. A matching hash checks file integrit
 
 ## Open the case in the screenshot
 
-The app starts in Ukrainian. Choose **EN** at the top right, then click **Open example** on the dashboard. This creates a separate case called `Aurora / 01` with fictional data.
+The app starts in Ukrainian. Choose **English** at the top right, then click **Open example** on the dashboard. This creates a separate case called `Aurora / 01` with fictional data.
 
 There’s no line between `Mira` and `aurora.example`. Pick those two nodes in **Graph analysis** and click **Common neighbors**. Both the project `Aurora` and the repository `Index` light up.
 
@@ -126,7 +126,7 @@ To restore a backup, close Link Graph and move the current database somewhere sa
 
 ## Reports and limits
 
-Click the pencil beside the case name to add a description and conclusions. PDF, DOCX and HTML reports use English headings. Export a CSV for a spreadsheet, a PNG for an image or GraphML to open the graph in another editor.
+Click the pencil beside the case name to add a description and conclusions. PDF, DOCX, HTML and CSV use the selected language for headings and statuses. Text you enter stays in its original language. Export a CSV for a spreadsheet, a PNG for an image or GraphML to open the graph in another editor.
 
 Select **Hide personal data** in the export window to keep only numbered nodes and their connections. Check whether the graph pattern itself could identify the case before sharing.
 

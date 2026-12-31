@@ -1,4 +1,3 @@
-from backend.records import Claim, Role, Scan, Transfer
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -10,6 +9,9 @@ from pydantic import (
     StringConstraints,
     model_validator,
 )
+
+from backend.locales import Language
+from backend.records import Claim, Role, Scan, Transfer
 
 Key = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9._:-]{1,500}$")]
 Title = Annotated[
@@ -176,6 +178,18 @@ class Node(Model):
 
 
 class Edge(Model):
+    caption: Literal[
+        "",
+        "evidence",
+        "githubProfile",
+        "publicEmail",
+        "website",
+        "company",
+        "displayName",
+        "ownsRepo",
+        "possibleGithub",
+        "mention",
+    ] = ""
     id: Key
     source: Key
     target: Key
@@ -342,7 +356,7 @@ class Revision(Model):
 
 
 class Settings(Model):
-    language: Literal["uk", "en", "de", "fr", "ru", "zh"] | None = None
+    language: Language | None = None
     theme: Literal["light", "dark"] | None = None
     auto: Literal["on", "off"] | None = None
     l: str | None = Field(default=None, pattern=r"^[0-9]{2,4}px$")

@@ -16,7 +16,6 @@ export function adjacency(graph, directed = false) {
   return adj;
 }
 
-// A null yield gives the view a chance to cancel searches on dense graphs.
 export function* paths(adj, source, target, depth) {
   if (
     source === target ||
@@ -60,7 +59,6 @@ export function* paths(adj, source, target, depth) {
   yield* walk(source);
 }
 
-// One Louvain local-moving phase on a simple undirected graph.
 function communities(adj) {
   const labels = new Map(),
     totals = new Map();
@@ -119,7 +117,6 @@ function rank(adj) {
   return [...scores].sort((a, b) => b[1] - a[1]);
 }
 
-// Iterative low-link traversal. Keep only the closing edge of each basis cycle.
 function structure(adj) {
   const parent = new Map(),
     order = new Map(),
