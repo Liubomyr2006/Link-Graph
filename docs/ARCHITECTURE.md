@@ -1,111 +1,37 @@
 # Architecture
 
-## Overview
+The desktop launch path uses PyWebView with WebView2 on Windows. The desktop process binds an ephemeral loopback socket before starting Uvicorn. The same FastAPI application serves the web UI and JSON API. Closing the window requests graceful shutdown.
 
-Link Graph is a local-first single-process web application:
+## State
 
-```text
-Browser/Cytoscape.js
-        |
-        | HTTP / multipart
-        v
-FastAPI application
-        |
-        +--> GitHub public API
-        +--> DNS resolver
-        +--> SQLite database
-        +--> Local JSON files
-        +--> Evidence file storage
-```
+`database.Store` opens a connection per transaction and enables foreign keys. A case has a UUID, revision, timestamps and one JSON document. Every write takes a SQLite write lock, verifies the expected revision, validates the graph and its file references, and records the new snapshot in the same transaction. Restoring a previous document creates a new revision. History is retained until case deletion.
 
-## Backend
+Binary files are immutable rows keyed by case ID and file ID. Two uploads with the same name can coexist. Only files referenced by the active document are previewed and exported. Removing a node leaves historical file content available to earlier revisions. A full backup contains these historical files. Case ZIP files include the current document, the timeline and references to current files. Import starts a fresh history.
 
-`app.py` owns route handling, Pydantic models and public OSINT integrations.
+`backend.legacy` reads the old case JSON files, the standalone project and corresponding SQLite comments. Only files explicitly linked to a node under the original evidence directory are copied. The old shared evidence index is never merged into a new workspace.
 
-`database.py` initializes and opens `link_graph.db`.
+## Case encryption
 
-SQLite stores:
+A row in `protection` identifies an encrypted case. Version 1 derives a 256-bit key using Argon2id with a random 16-byte salt, 64 MiB of memory, three iterations and four lanes. `backend.vault` uses AES-GCM with an independent 12-byte nonce for each record. Authenticated data binds the record to the case, purpose and revision or attachment ID. A separate encrypted check value verifies the password. Conversion runs in one transaction covering the current document, all revisions, file metadata and file bytes, including historical attachments.
 
-- case metadata,
-- graph JSON,
-- notes JSON,
-- comments.
+The client keeps a per-case session token in memory and sends it in a request header. The server holds keys in process memory until lock, expiry or shutdown. The client locks after 15 idle minutes. Active clients refresh the 30-minute server timeout. Database backups copy the stored representation. Decrypted exports and copies made before conversion require separate protection. See [Privacy](../PRIVACY.md).
 
-JSON files remain a human-readable backup/export mechanism:
+Password rotation checks the old password and revision, re-encrypts all current and historical records with a fresh salt and invalidates prior sessions. The transaction rolls back on any authentication or integrity error.
 
-- `project.json`,
-- `cases/*.json`,
-- `evidence/index.json`.
+`backend.archives` wraps either a case ZIP or a complete SQLite snapshot. Version 1 uses a format marker, 16-byte random salt, 12-byte random nonce and AES-GCM ciphertext with tag. The marker is authenticated as hex text. Key derivation uses the case encryption parameters. Import verifies the archive before writing anything. A .lgcase copy is encrypted on creation. A .lgbackup download preserves all per-case protection under an additional password. The 256 MiB limit applies before encryption and to extracted case contents.
 
-## Frontend
+## UI
 
-The frontend is framework-free vanilla JavaScript:
+`static/app.js` coordinates the current document, snapshots, delayed saves and navigation. Undo and redo retain up to 50 local changes. The controller waits for pending saves before opening another case and rejects stale lookup results. Programmatic graph redraws do not save. Positions are copied back on drag and layout changes.
 
-- `static/app.js` owns Cytoscape graph state and UI actions.
-- `static/i18n.js` owns translations.
-- `static/styles.css` owns dark/light themes and layout.
-- `static/cytoscape.min.js` is served locally.
+`static/modules/graph.js` adapts the document to Cytoscape and draws the minimap. `analysis.js` builds undirected adjacency sets, runs breadth-first search, groups connected components and compares normalized labels and types. `views.js` and `ui.js` render controls with localized labels from `static/i18n.js`.
 
-No frontend package build step is required.
+`backend.reports` reads one case snapshot for each export. `backend.evidence` verifies checksums on ZIP import and export. `backend.providers` contains the external lookup functions. The static client has no third-party network dependencies.
 
-## Graph model
+`explorer.js` displays a read-only Cytoscape view or an offline Leaflet map using one shared event cursor. `chronology.js` computes active connections from starts and ends, and unwraps longitude near the date line. `atlas.js` uses [local country polygons and city data](../static/atlas/LICENSES.txt). `entities.js` builds controls for case-specific node and connection types.
 
-A graph consists of nodes and directed edges.
+`network.js` uses the timeline’s active edges. It ranks the undirected graph with PageRank, estimates communities with the local moving phase of Louvain and finds articulation points and an independent cycle basis with an iterative DFS. Parallel connections count as one adjacency. Simple paths use a depth bound, reverse distances for pruning and a resumable generator. Only path search optionally respects direction. Results are hypotheses about graph structure and do not establish factual affiliations.
 
-Node types include:
+## Limits
 
-- `input`
-- `username`
-- `email`
-- `domain`
-- `dns`
-- `profile`
-- `repository`
-- `link`
-- `file`
-- `folder`
-- `image`
-
-Edge types include:
-
-- `related`
-- `supports`
-- `contradicts`
-- `possible`
-- `owns`
-
-Edges may be bidirectional and carry a custom label.
-
-## Evidence storage
-
-Uploaded files are sanitized and stored below `evidence/`. Browser-facing paths are generated from the local static evidence mount.
-
-Evidence ZIPs include the evidence index and files. Case ZIPs include `case.json` and evidence data.
-
-## Persistence flow
-
-For an active case:
-
-1. Frontend graph changes are collected as JSON.
-2. The frontend sends `PUT /api/cases/{case_id}` after autosave debounce.
-3. FastAPI updates the case JSON file.
-4. FastAPI synchronizes the SQLite record.
-5. Comments are written directly to SQLite.
-
-For an active case, do not treat `project.json` as the source of truth.
-
-## Search
-
-GitHub and DNS search use public unauthenticated endpoints unless `GITHUB_TOKEN` is present.
-
-GitHub API failures are surfaced to the browser as HTTP 429 or 404 responses.
-
-DNS lookups are bounded to A, AAAA, CNAME, MX, NS and TXT records.
-
-## Security boundaries
-
-- File names are sanitized.
-- Links are restricted to HTTP(S).
-- Upload size is capped at 25 MB per file.
-- No remote secrets or credentials are written to the repository.
-- SQLite and case storage stay on the local machine.
+Documents are limited to 10,000 nodes, 30,000 edges, 10,000 events, 200 type definitions and 25 MiB of serialized JSON. Individual attachments are limited to 25 MiB. ZIP import is limited to 256 MiB uncompressed including its manifest. Large graphs may require smaller subsets for readable report diagrams. Revision snapshots and backups consume disk space. This application does not provide multi-user access control or an immutable audit log.

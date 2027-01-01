@@ -1,26 +1,20 @@
 ---
 name: Bug report
-about: Report a problem in Link Graph
+about: Something went wrong in Link Graph
 title: "[Bug] "
 labels: bug
 ---
 
-## Description
+## What happened?
 
-A clear description of the bug.
+What did you expect to see instead? Include the exact error text if you have it.
 
-## Steps to reproduce
+## How can I reproduce it?
 
-1.
-2.
-3.
+If possible, start with the Aurora example. Leave private case files, tokens and personal details out of the report.
 
-## Expected behavior
+## Setup
 
-## Actual behavior
-
-## Environment
-
-- OS:
-- Python version:
-- Browser:
+- Link Graph version and operating system
+- Installer, Portable or source
+- Python and browser versions, if applicable
