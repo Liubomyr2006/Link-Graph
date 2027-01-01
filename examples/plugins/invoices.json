@@ -1,8 +1,0 @@
-{
-  "name": "Invoices",
-  "permission": "document.text",
-  "fields": {
-    "Invoice ID": "Invoice no.",
-    "Номер рахунку": "Рахунок №"
-  }
-}
