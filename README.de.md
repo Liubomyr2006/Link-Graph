@@ -2,7 +2,7 @@
 
 [English](README.md) · [Українська](README.uk.md) · **Deutsch** · [Français](README.fr.md)
 
-[Release v0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Aus dem Quellcode starten](#aus-dem-quellcode-starten)
+[Projektwebsite](https://liubomyr2006.github.io/Link-Graph/de.html) · [Release v0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Aus dem Quellcode starten](#aus-dem-quellcode-starten)
 
 **Version 0.4.1 ist als Quellcode verfügbar.** Unter **Ermittlung** können Sie Dokumente prüfen, Profile abgleichen, Zahlungen verfolgen, Beteiligungen berechnen und das Protokoll einsehen. [Anleitung und Beispiele auf Englisch](docs/INVESTIGATION.md). Die Windows-Downloads unten enthalten Version 0.3.0. Sichern Sie vor dem Wechsel die Datenbank.
 

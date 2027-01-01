@@ -2,7 +2,7 @@
 
 **English** · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-[Release v0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Run from source](#run-from-source)
+[Website](https://liubomyr2006.github.io/Link-Graph/) · [Release v0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Run from source](#run-from-source)
 
 **0.4.1 is available from source.** Open **Investigation** in a case to review documents, compare profiles, trace transfers, calculate ownership and check the audit log. See the [guide and sample files](docs/INVESTIGATION.md). The Windows downloads below are for 0.3.0. Back up your database before switching versions.
 

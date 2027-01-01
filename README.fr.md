@@ -2,7 +2,7 @@
 
 [English](README.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · **Français**
 
-[Version 0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Exécuter depuis les sources](#exécuter-depuis-les-sources)
+[Site du projet (EN)](https://liubomyr2006.github.io/Link-Graph/) · [Version 0.3.0](https://github.com/Liubomyr2006/Link-Graph/releases/tag/v0.3.0) · [Exécuter depuis les sources](#exécuter-depuis-les-sources)
 
 **La version 0.4.1 est disponible à partir des sources.** Ouvrez **Enquête** pour examiner les documents, comparer les profils, suivre les virements, calculer les participations et consulter le journal. [Guide et exemples en anglais](docs/INVESTIGATION.md). Les téléchargements Windows ci-dessous correspondent à la version 0.3.0. Sauvegardez la base avant de changer de version.
 
