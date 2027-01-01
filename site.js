@@ -15,17 +15,71 @@ document.addEventListener('click', event => {
   if (!languages.contains(event.target)) languages.open = false;
   if (!toggle.contains(event.target)) menu(false);
 });
+const langKey = 'link-graph.site.language';
+const stateKey = 'link-graph.site.translation';
+const versions = all('#lang a');
+const lang = document.documentElement.lang;
+const isHome = location.pathname.endsWith('/');
+let carried;
+try {
+  const preferred = localStorage.getItem(langKey);
+  const target = versions.find(a => a.lang === preferred);
+  if (isHome && target && preferred !== lang) {
+    location.replace(target.pathname + location.search + location.hash);
+  }
+  const saved = JSON.parse(sessionStorage.getItem(stateKey));
+  sessionStorage.removeItem(stateKey);
+  if (saved?.lang === lang && saved.hash === location.hash && Date.now() - saved.time < 30000) carried = saved;
+} catch {}
+
+const sections = all('main section');
+const folds = all('main details');
+function currentAnchor() {
+  const pinned = sections.find(section => '#' + section.id === location.hash);
+  if (pinned) {
+    const box = pinned.getBoundingClientRect();
+    if (box.top < innerHeight * 0.68 && box.bottom > Math.min(160,innerHeight * 0.25)) return location.hash;
+  }
+  const edge = Math.min(innerHeight * 0.34, 240);
+  const current = sections.filter(section => section.getBoundingClientRect().top <= edge).at(-1);
+  if (current) return '#' + current.id;
+  return location.hash === '#aurora' ? '#aurora' : '';
+}
 function setAnchors() {
-  all('#lang a').forEach(a => a.hash = location.hash);
+  const hash = currentAnchor();
+  for (const link of versions) link.hash = hash;
 }
 setAnchors();
-window.addEventListener('hashchange', setAnchors);
 languages.addEventListener('toggle', () => {
-  if (languages.open) {
-    const sections = all('section').filter(el => el.getBoundingClientRect().top <= innerHeight / 3);
-    all('#lang a').forEach(a => a.hash = sections.at(-1)?.id || '');
-  }
+  if (languages.open) setAnchors();
 });
+window.addEventListener('scroll', () => {
+  if (languages.open) setAnchors();
+}, {passive:true});
+versions.forEach(link => link.addEventListener('click', event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  setAnchors();
+  languages.open = false;
+  try {
+    localStorage.setItem(langKey, link.lang);
+    if (link.lang !== lang) {
+      sessionStorage.setItem(stateKey, JSON.stringify({
+        time: Date.now(), lang: link.lang, hash:link.hash,
+        tab: get('[role=tab][aria-selected=true]').id,
+        expanded: folds.map(item => item.open),
+        node: active?.dataset.id,
+        task: step, hint: !tasks[step].querySelector('.clue').hidden,
+        choice: selected?.dataset.id
+      }));
+    }
+  } catch {}
+  if (link.lang === lang) {
+    event.preventDefault();
+    get('#lang summary').focus({preventScroll:true});
+  }
+}));
+folds.forEach((detail, i) => {if (carried?.expanded?.[i]) detail.open = true;});
+
 const observer = new IntersectionObserver(entries => {
   for (const entry of entries) {
     const anchor = get('nav a[href="#' + entry.target.id + '"]');
@@ -59,16 +113,123 @@ function selectNode(node) {
   }
   reset.hidden = !active;
   hint.textContent = !active ? promptText :
-    active.textContent.trim() + ' · ' + active.dataset.kind + ' · ' + hint.dataset.count + ' ' + (connected.size-1);
+    active.dataset.name + ' · ' + active.dataset.kind + ' · ' + (connected.size-1) + ' ' + (connected.size === 2 ? hint.dataset.one : hint.dataset.many);
 }
-nodes.forEach(node => node.onclick = () => selectNode(node));
+nodes.forEach(node => node.onclick = () => practice.hidden ? selectNode(node) : answer(node));
 graph.onclick = event => {
-  if (!event.target.closest('button')) selectNode(null);
+  if (practice.hidden && !event.target.closest('button')) selectNode(null);
 };
 reset.onclick = () => {
   active?.focus({preventScroll:true});
   selectNode(null);
 };
+
+const practice = get('.practice');
+const tasks = all('.task');
+const track = all('.track i');
+const statusLine = get('.status');
+const nextTask = get('#next');
+const clue = get('#clue');
+let step = 0, solved = false, selected = null;
+
+function clearAnswer() {
+  for (const item of [...nodes,...edges]) item.classList.remove('correct','wrong','dim','connected');
+  nodes.forEach(node => node.setAttribute('aria-pressed','false'));
+}
+function presentTask(index, focus) {
+  clearAnswer();
+  step = index;
+  solved = false;
+  selected = null;
+  get('.position b').textContent = String(index+1);
+  tasks.forEach((task,i) => {
+    task.hidden = i !== index;
+    task.querySelector('.clue').hidden = true;
+    task.querySelector('.explain').hidden = true;
+  });
+  track.forEach((mark,i)=>{
+    mark.classList.toggle('past',i<index);
+    mark.classList.toggle('current',i===index);
+  });
+  graph.classList.remove('answered');
+  nodes.forEach(item => item.removeAttribute('aria-disabled'));
+  statusLine.textContent = statusLine.dataset.idle;
+  statusLine.className = 'status';
+  nextTask.hidden = get('.complete').hidden = true;
+  clue.hidden = get('.try').hidden = false;
+  if (focus) tasks[step].querySelector('h2').focus({preventScroll:true});
+}
+function answer(node, focus=true) {
+  if (solved) return;
+  clearAnswer();
+  selected = node;
+  node.setAttribute('aria-pressed','true');
+  const task = tasks[step];
+  solved = node.dataset.id === task.dataset.answer;
+  statusLine.className = solved ? 'status hit' : 'status miss';
+  statusLine.textContent = node.dataset.name + ' · ' + (solved ? statusLine.dataset.hit : statusLine.dataset.miss);
+  if (!solved) {
+    node.classList.add('wrong');
+    return;
+  }
+  const connections = task.dataset.edges.split(' ');
+  for (const edge of edges) {
+    const match = connections.includes(edge.dataset.pair);
+    edge.classList.toggle('connected',match);
+    edge.classList.toggle('dim',!match);
+  }
+  nodes.forEach(n => n.classList.toggle('dim', !connections.some(edge => edge.includes(n.dataset.id))));
+  node.classList.add('correct');
+  track[step].className = 'past';
+  graph.classList.add('answered');
+  nodes.forEach(n => n.setAttribute('aria-disabled', 'true'));
+  clue.hidden = get('.try').hidden = task.querySelector('.clue').hidden = true;
+  task.querySelector('.explain').hidden = false;
+  const last = step === tasks.length - 1;
+  nextTask.hidden = last;
+  get('.complete').hidden = !last;
+  if (focus) (last ? get('#again') : nextTask).focus({preventScroll:true});
+}
+function setPractice(focus=false) {
+  const open = location.hash === '#aurora';
+  const leaving = !practice.hidden && !open;
+  if (!open && !leaving) return;
+  practice.hidden = statusLine.hidden = !open;
+  get('.pitch').hidden = get('.demo-tools').hidden = open;
+  get('.hero').classList.toggle('training',open);
+  selectNode(null);
+  clearAnswer();
+  graph.classList.remove('answered');
+  nodes.forEach(n => n.removeAttribute('aria-disabled'));
+  if (open) {
+    const index = Number.isInteger(carried?.task) && tasks[carried.task] ? carried.task : 0;
+    presentTask(index,focus);
+    if (carried?.hint) clue.click();
+    if (nodes[carried?.choice]) answer(nodes[carried.choice],false);
+  } else if (focus && location.hash === '#top') {
+    get('.demo-tools .start').focus({preventScroll:true});
+  }
+}
+function leavePractice() {
+  history.replaceState(null, '', location.pathname + location.search + '#top');
+  setPractice(true);
+  get('.hero').scrollIntoView({block:'start'});
+}
+get('#leave').onclick = leavePractice;
+clue.onclick = () => {
+  tasks[step].querySelector('.clue').hidden = false;
+  get('.try').hidden = clue.hidden = true;
+  nodes[0].focus({preventScroll:true});
+};
+nextTask.onclick = () => presentTask(step+1,true);
+get('#again').onclick = () => presentTask(0,true);
+window.addEventListener('hashchange',()=>setPractice(true));
+window.addEventListener('pageshow', event => {
+  if(event.persisted) languages.open = false;
+});
+setPractice();
+if (practice.hidden && nodes[carried?.node]) selectNode(nodes[carried.node]);
+
 
 function drawNetwork() {
   const canvas = get('canvas');
@@ -143,7 +304,8 @@ document.addEventListener('keydown',e=>{
   } else if (nav.classList.contains('open')) {
     menu(false);
     toggle.focus();
-  } else if (active && !dialog.open) selectNode(null);
+  } else if (!dialog.open && !practice.hidden) leavePractice();
+  else if (active && !dialog.open) selectNode(null);
 });
 
 const tabs = all('[role="tab"]');
@@ -165,6 +327,9 @@ tabs.forEach((tab,i) => {
     next.focus();
   };
 });
+const previousTab = tabs.find(tab => tab.id === carried?.tab);
+if (previousTab) activateTab(previousTab);
+carried = null;
 const dialog = get('dialog');
 all('.shot').forEach(link => link.addEventListener('click', event => {
   if(!dialog.showModal || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -179,18 +344,26 @@ dialog.onclick = event => {
   if (event.target===dialog || event.target.closest('button')) dialog.close();
 };
 all('.copy').forEach(button => {
+  let dismiss;
   button.onclick = async () => {
+    const note = button.querySelector('span');
     const code = button.parentElement.querySelector('code');
     try {
       await navigator.clipboard.writeText(code.textContent);
       button.classList.add('copied');
-      setTimeout(() => button.classList.remove('copied'), 1800);
+      note.textContent = button.dataset.ok;
     } catch {
       const area = document.createRange();
       area.selectNodeContents(code);
       const selection = getSelection();
       selection.removeAllRanges();
       selection.addRange(area);
+      note.textContent = button.dataset.select;
     }
+    clearTimeout(dismiss);
+    dismiss = setTimeout(() => {
+      button.classList.remove('copied');
+      note.textContent = '';
+    }, 1900);
   };
 });
