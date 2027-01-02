@@ -2,7 +2,7 @@ fastapi==0.115.8
 uvicorn[standard]==0.34.0
 httpx==0.28.1
 dnspython==2.9.2
-pydantic==2.12.5
+pydantic==2.14.4
 python-multipart==0.0.31
 reportlab==4.4.10
 pytest==9.0.3
